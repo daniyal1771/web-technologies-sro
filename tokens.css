@@ -1,0 +1,72 @@
+/* Дизайн-токены BookNest: палитра, отступы, радиусы, типографика, тени */
+:root {
+  /* палитра — светлая тема */
+  --color-bg: #f7f5f0;
+  --color-surface: #ffffff;
+  --color-text: #1f2328;
+  --color-text-muted: #59606b;
+  --color-primary: #1d5fa8;
+  --color-primary-hover: #164a84;
+  --color-on-primary: #ffffff;
+  --color-border: #d6d2c8;
+  --color-success: #1f7a3f;
+  --color-success-bg: #e3f3e8;
+  --color-danger: #b3261e;
+  --color-danger-bg: #fbe5e3;
+  --color-focus: #e8a100;
+
+  /* шкала отступов */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+
+  /* радиусы */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.75rem;
+  --radius-full: 999px;
+
+  /* типографика */
+  --font-family: "Segoe UI", Roboto, Arial, sans-serif;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
+  --font-size-xl: clamp(1.5rem, 1.2rem + 1.5vw, 2.25rem);
+  --line-height: 1.6;
+  --font-weight-bold: 700;
+
+  /* тени и анимация */
+  --shadow-sm: 0 1px 3px rgb(0 0 0 / 0.08);
+  --shadow-md: 0 6px 18px rgb(0 0 0 / 0.12);
+  --transition: 0.2s ease;
+
+  /* размеры раскладки */
+  --container-max: 80rem;
+  --container-narrow: 40rem;
+  --card-min: 16rem;
+  --sidebar-min: 16rem;
+  --focus-ring: 3px solid var(--color-focus);
+}
+
+/* тёмная тема: переопределяются только токены, правила компонентов не дублируются */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #15181d;
+    --color-surface: #1f242b;
+    --color-text: #e8eaed;
+    --color-text-muted: #a8b0bb;
+    --color-primary: #7cb4f5;
+    --color-primary-hover: #a3cbfa;
+    --color-on-primary: #0d1b2c;
+    --color-border: #39414c;
+    --color-success: #7fd69b;
+    --color-success-bg: #1d3a27;
+    --color-danger: #f2a39d;
+    --color-danger-bg: #42211f;
+    --shadow-sm: 0 1px 3px rgb(0 0 0 / 0.5);
+    --shadow-md: 0 6px 18px rgb(0 0 0 / 0.6);
+  }
+}
