@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Форма оформления выдачи книги в библиотеке BookNest">
+  <meta name="color-scheme" content="light dark">
+  <title>Оформление выдачи — BookNest</title>
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/layout.css">
+  <link rel="stylesheet" href="styles/components.css">
+</head>
+<body class="page">
+  <a class="skip-link" href="#main">Перейти к содержимому</a>
+  <header class="header">
+    <div class="header__inner container">
+      <a class="logo" href="index.html" aria-label="BookNest — на главную">Book<span class="logo__accent">Nest</span></a>
+      <nav class="nav" aria-label="Основная навигация">
+        <ul class="nav__list">
+          <li><a class="nav__link" href="index.html">Каталог</a></li>
+          <li><a class="nav__link" href="book.html">Книга</a></li>
+          <li><a class="nav__link" aria-current="page" href="loan.html">Оформить выдачу</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main class="main container container--narrow" id="main">
+    <h1 class="main__title">Оформление выдачи</h1>
+    <p class="main__lead">Заполните форму, и книга будет ждать вас на стойке выдачи.</p>
+    <form class="form form--card" action="#" method="post">
+      <div class="form__field">
+        <label class="form__label" for="name">ФИО <span aria-hidden="true">*</span></label>
+        <input class="form__input" type="text" id="name" name="name" autocomplete="name" required>
+      </div>
+      <div class="form__field">
+        <label class="form__label" for="email">Электронная почта <span aria-hidden="true">*</span></label>
+        <input class="form__input" type="email" id="email" name="email" autocomplete="email" required aria-describedby="email-hint">
+        <p class="form__hint" id="email-hint">Пришлём напоминание о сроке возврата.</p>
+      </div>
+      <div class="form__field">
+        <label class="form__label" for="ticket">Номер читательского билета <span aria-hidden="true">*</span></label>
+        <input class="form__input" type="text" id="ticket" name="ticket" inputmode="numeric" pattern="[0-9]{6}" required aria-describedby="ticket-hint">
+        <p class="form__hint" id="ticket-hint">6 цифр, например 123456.</p>
+      </div>
+      <div class="form__field">
+        <label class="form__label" for="book">Книга</label>
+        <select class="form__input" id="book" name="book">
+          <option>Мастер и Маргарита</option>
+          <option>Путь Абая</option>
+          <option>Чистый код</option>
+        </select>
+      </div>
+      <div class="form__field">
+        <label class="form__label" for="date">Дата получения</label>
+        <input class="form__input" type="date" id="date" name="date">
+      </div>
+      <div class="form__field">
+        <label class="form__label" for="branch">Филиал</label>
+        <input class="form__input" type="text" id="branch" name="branch" value="Центральная библиотека" disabled>
+      </div>
+      <label class="form__check"><input type="checkbox" name="agree" required> Согласен с правилами библиотеки</label>
+      <div class="form__actions">
+        <button class="button" type="submit">Оформить</button>
+        <button class="button button--secondary" type="reset">Очистить</button>
+      </div>
+    </form>
+  </main>
+  <footer class="footer">
+    <div class="footer__inner container">
+      <p class="footer__text">&copy; 2026 BookNest — электронная библиотека</p>
+      <p class="footer__text"><a class="footer__link" href="mailto:info@booknest.kz">info@booknest.kz</a></p>
+    </div>
+  </footer>
+</body>
+</html>
