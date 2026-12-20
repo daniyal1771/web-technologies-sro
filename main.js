@@ -1,59 +1,116 @@
-// Точка входа: один объект state, обработчики событий и вызов render().
-import { BOOKS } from './data/books.js';
-import { DEFAULT_FILTERS, toggleId } from './lib/books.js';
-import { loadState, saveState } from './storage.js';
+// Каталог: поиск через Open Library с debounce, отменой запросов и пагинацией.
+import { searchBooks } from './api/books.js';
+import { describeError, isSearchable, normalizeQuery, toggleWish } from './lib/books.js';
+import { loadWishlist, saveWishlist } from './storage.js';
 import { render } from './ui/render.js';
 
-const saved = loadState(BOOKS);
+const DEBOUNCE_MS = 350;
 
 const state = {
-  books: BOOKS,
-  filters: saved.filters,
-  wishlist: saved.wishlist,
+  query: '',
+  page: 1,
+  status: 'empty', // loading | success | empty | error
+  books: [],
+  total: 0,
+  error: null,
+  wishlist: loadWishlist(),
 };
 
+const $ = (selector) => document.querySelector(selector);
 const dom = {
-  form: document.querySelector('#filters-form'),
-  count: document.querySelector('#catalog-title'),
-  list: document.querySelector('#catalog-list'),
-  empty: document.querySelector('#catalog-empty'),
-  wishCounter: document.querySelector('#wish-counter'),
-  wishTitle: document.querySelector('#wishlist-title'),
-  wishList: document.querySelector('#wishlist-list'),
-  wishEmpty: document.querySelector('#wishlist-empty'),
+  form: $('#search-form'),
+  input: $('#search'),
+  count: $('#catalog-title'),
+  loading: $('#state-loading'),
+  results: $('#state-success'),
+  list: $('#catalog-list'),
+  pageInfo: $('#page-info'),
+  prev: $('#page-prev'),
+  next: $('#page-next'),
+  empty: $('#state-empty'),
+  emptyTitle: $('#empty-title'),
+  emptyHint: $('#empty-hint'),
+  error: $('#state-error'),
+  errorTitle: $('#error-title'),
+  errorHint: $('#error-hint'),
+  wishCounter: $('#wish-counter'),
+  wishTitle: $('#wishlist-title'),
+  wishList: $('#wishlist-list'),
+  wishEmpty: $('#wishlist-empty'),
 };
 
-function update() {
-  saveState(state);
+let controller = null;
+let timer = null;
+
+async function load() {
+  const query = normalizeQuery(state.query);
+  controller?.abort(); // старый запрос больше не нужен — в Network он будет canceled
+  if (!isSearchable(query)) {
+    state.status = 'empty';
+    render(state, dom);
+    return;
+  }
+
+  const current = new AbortController();
+  controller = current;
+  state.status = 'loading';
   render(state, dom);
+
+  try {
+    const { books, total } = await searchBooks(query, state.page, { signal: current.signal });
+    state.books = books;
+    state.total = total;
+    state.status = books.length > 0 ? 'success' : 'empty';
+  } catch (error) {
+    if (error.name === 'AbortError') return; // отмена — не ошибка интерфейса
+    state.error = describeError(error, navigator.onLine);
+    state.status = 'error';
+  } finally {
+    // индикатор загрузки снимается здесь, если этот запрос не был заменён новым
+    if (controller === current) {
+      controller = null;
+      render(state, dom);
+    }
+  }
 }
 
-// Одно событие на форме фильтров: input срабатывает и для поля, и для select, и для чекбокса.
+// Поиск с debounce: запрос уходит через 350 мс после последнего нажатия клавиши.
 dom.form.addEventListener('input', () => {
-  const f = dom.form.elements;
-  state.filters = {
-    query: f.query.value,
-    genre: f.genre.value,
-    onlyAvailable: f.onlyAvailable.checked,
-    sort: f.sort.value,
-  };
-  update();
+  state.query = dom.input.value;
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    state.page = 1;
+    load();
+  }, DEBOUNCE_MS);
 });
 
-// Без preventDefault нажатие Enter перезагружало бы страницу.
-dom.form.addEventListener('submit', (event) => event.preventDefault());
+dom.form.addEventListener('submit', (event) => {
+  event.preventDefault();
+  clearTimeout(timer);
+  state.page = 1;
+  load();
+});
 
-// Делегирование: один обработчик кликов на всю основную часть страницы.
-document.querySelector('#main').addEventListener('click', (event) => {
+// Делегирование: один обработчик кликов на всю основную часть.
+$('#main').addEventListener('click', (event) => {
   const target = event.target.closest('[data-action]');
   if (!target) return;
-  const { action } = target.dataset;
-  if (action === 'toggle-wish' || action === 'remove-wish') {
-    state.wishlist = toggleId(state.wishlist, Number(target.dataset.id));
-  } else if (action === 'reset') {
-    state.filters = { ...DEFAULT_FILTERS };
+  const { action, id } = target.dataset;
+
+  if (action === 'retry') load();
+  if (action === 'prev' && state.page > 1) { state.page -= 1; load(); scrollTo(0, 0); }
+  if (action === 'next') { state.page += 1; load(); scrollTo(0, 0); }
+  if (action === 'toggle-wish') {
+    const book = state.books.find((b) => b.id === id);
+    if (book) state.wishlist = toggleWish(state.wishlist, book);
   }
-  update();
+  if (action === 'remove-wish') {
+    state.wishlist = state.wishlist.filter((b) => b.id !== id);
+  }
+  if (action === 'toggle-wish' || action === 'remove-wish') {
+    saveWishlist(state.wishlist);
+    render(state, dom);
+  }
 });
 
 render(state, dom);

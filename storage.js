@@ -1,25 +1,20 @@
-// Сохранение и чтение состояния из localStorage.
-// Чтение защищено try/catch: при испорченных данных берутся значения по умолчанию.
-import { DEFAULT_FILTERS, sanitizeFilters, sanitizeIds } from './lib/books.js';
+// Список желаемого хранится локально в localStorage.
+import { sanitizeWishlist } from './lib/books.js';
 
-const KEY = 'booknest:lab3';
+const KEY = 'booknest:wishlist';
 
-export function loadState(books) {
+export function loadWishlist() {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-    return {
-      filters: sanitizeFilters(raw?.filters),
-      wishlist: sanitizeIds(raw?.wishlist, books),
-    };
+    return sanitizeWishlist(JSON.parse(localStorage.getItem(KEY) ?? '[]'));
   } catch {
-    return { filters: { ...DEFAULT_FILTERS }, wishlist: [] };
+    return [];
   }
 }
 
-export function saveState(state) {
+export function saveWishlist(list) {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ filters: state.filters, wishlist: state.wishlist }));
+    localStorage.setItem(KEY, JSON.stringify(list));
   } catch {
-    // хранилище недоступно (приватный режим) — просто не сохраняем
+    // хранилище недоступно — не сохраняем
   }
 }
