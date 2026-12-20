@@ -19,7 +19,7 @@
       <nav class="nav" aria-label="Основная навигация">
         <ul class="nav__list">
           <li><a class="nav__link" aria-current="page" href="index.html">Каталог</a></li>
-          <li><a class="nav__link" href="book.html">Книга</a></li>
+          <li><a class="nav__link" href="book.html?id=OL27448W">Книга</a></li>
           <li><a class="nav__link" href="loan.html">Оформить выдачу</a></li>
           <li><a class="nav__link" href="#wishlist">Мой список <span class="counter" id="wish-counter">0</span></a></li>
         </ul>
@@ -28,46 +28,38 @@
   </header>
   <main class="main container" id="main">
     <h1 class="main__title">Каталог книг</h1>
-    <p class="main__lead">Найдите книгу по названию, жанру или наличию и оформите выдачу онлайн.</p>
-    <div class="catalog-layout">
-      <aside class="catalog-layout__sidebar filters" aria-labelledby="filters-title">
-        <h2 class="filters__title" id="filters-title">Фильтры</h2>
-        <form class="form" id="filters-form" action="#" role="search">
-          <div class="form__field">
-            <label class="form__label" for="search">Поиск</label>
-            <input class="form__input" type="search" id="search" name="query" placeholder="Название или автор" autocomplete="off">
-          </div>
-          <div class="form__field">
-            <label class="form__label" for="genre">Жанр</label>
-            <select class="form__input" id="genre" name="genre">
-              <option value="">Все жанры</option>
-            </select>
-          </div>
-          <fieldset class="form__group">
-            <legend class="form__label">Наличие</legend>
-            <label class="form__check"><input type="checkbox" name="onlyAvailable"> Только доступные</label>
-          </fieldset>
-          <div class="form__field">
-            <label class="form__label" for="sort">Сортировка</label>
-            <select class="form__input" id="sort" name="sort">
-              <option value="title">По названию (А–Я)</option>
-              <option value="year">По году (новые сначала)</option>
-              <option value="rating">По рейтингу</option>
-            </select>
-          </div>
-          <button class="button button--secondary" type="button" data-action="reset">Сбросить фильтры</button>
-        </form>
-      </aside>
-      <section class="catalog-layout__content catalog" aria-labelledby="catalog-title">
-        <h2 class="catalog__title" id="catalog-title" aria-live="polite">Найдено: 0 книг</h2>
+    <p class="main__lead">Найдите любую книгу в открытой библиотеке Open Library и добавьте её в свой список.</p>
+    <form class="form search" id="search-form" action="#" role="search">
+      <label class="form__label" for="search">Поиск в Open Library</label>
+      <div class="search__row">
+        <input class="form__input" type="search" id="search" name="query" placeholder="Название книги или автор, например: Tolkien" autocomplete="off" minlength="3">
+        <button class="button" type="submit">Найти</button>
+      </div>
+      <p class="form__hint">Поиск начинается сам через 0,35 с после ввода, минимум 3 символа.</p>
+    </form>
+    <section class="catalog" aria-labelledby="catalog-title">
+      <h2 class="catalog__title" id="catalog-title" aria-live="polite">Поиск книг</h2>
+      <div class="state" id="state-loading" role="status" hidden>
+        <span class="spinner" aria-hidden="true"></span> Загружаем книги из Open Library…
+      </div>
+      <div id="state-success" hidden>
         <ul class="catalog__list" id="catalog-list"></ul>
-        <div class="empty" id="catalog-empty" hidden>
-          <p class="empty__title">Ничего не найдено</p>
-          <p class="empty__hint">Попробуйте изменить запрос, выбрать другой жанр или снять галочку «Только доступные».</p>
-          <button class="button" type="button" data-action="reset">Сбросить фильтры</button>
-        </div>
-      </section>
-    </div>
+        <nav class="pagination" aria-label="Страницы результатов">
+          <button class="button button--secondary" type="button" id="page-prev" data-action="prev">← Назад</button>
+          <span class="pagination__info" id="page-info">Страница 1</span>
+          <button class="button button--secondary" type="button" id="page-next" data-action="next">Вперёд →</button>
+        </nav>
+      </div>
+      <div class="empty" id="state-empty" role="status">
+        <p class="empty__title" id="empty-title">Начните поиск</p>
+        <p class="empty__hint" id="empty-hint">Введите название книги или имя автора — не меньше 3 символов.</p>
+      </div>
+      <div class="empty empty--error" id="state-error" role="alert" hidden>
+        <p class="empty__title" id="error-title">Ошибка</p>
+        <p class="empty__hint" id="error-hint"></p>
+        <button class="button" type="button" data-action="retry">Повторить</button>
+      </div>
+    </section>
     <section class="wishlist" id="wishlist" aria-labelledby="wishlist-title">
       <h2 class="wishlist__title" id="wishlist-title">Мой список (0)</h2>
       <p class="wishlist__empty" id="wishlist-empty">Список пуст. Нажмите «Хочу прочитать» на карточке книги.</p>

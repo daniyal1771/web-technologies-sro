@@ -1,0 +1,38 @@
+{
+  "info": {
+    "name": "BookNest — Open Library (ЛР4)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Поиск книг (страница 1, 20 записей)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "https://openlibrary.org/search.json?q=tolkien&page=1&limit=20&fields=key,title,author_name,first_publish_year,cover_i,edition_count",
+          "protocol": "https", "host": ["openlibrary", "org"], "path": ["search.json"],
+          "query": [
+            { "key": "q", "value": "tolkien" },
+            { "key": "page", "value": "1" },
+            { "key": "limit", "value": "20" },
+            { "key": "fields", "value": "key,title,author_name,first_publish_year,cover_i,edition_count" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "2. Детали книги по идентификатору",
+      "request": {
+        "method": "GET",
+        "url": { "raw": "https://openlibrary.org/works/OL27448W.json", "protocol": "https", "host": ["openlibrary", "org"], "path": ["works", "OL27448W.json"] }
+      }
+    },
+    {
+      "name": "3. Несуществующая книга (ожидается 404)",
+      "request": {
+        "method": "GET",
+        "url": { "raw": "https://openlibrary.org/works/OL0W.json", "protocol": "https", "host": ["openlibrary", "org"], "path": ["works", "OL0W.json"] }
+      }
+    }
+  ]
+}

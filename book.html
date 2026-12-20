@@ -19,40 +19,15 @@
       <nav class="nav" aria-label="Основная навигация">
         <ul class="nav__list">
           <li><a class="nav__link" href="index.html">Каталог</a></li>
-          <li><a class="nav__link" aria-current="page" href="book.html">Книга</a></li>
+          <li><a class="nav__link" href="book.html">Книга</a></li>
           <li><a class="nav__link" href="loan.html">Оформить выдачу</a></li>
+          <li><a class="nav__link" href="index.html#wishlist">Мой список <span class="counter" id="wish-counter">0</span></a></li>
         </ul>
       </nav>
     </div>
   </header>
   <main class="main container" id="main">
-    <nav class="breadcrumbs" aria-label="Хлебные крошки">
-      <ol class="breadcrumbs__list">
-        <li><a class="breadcrumbs__link" href="index.html">Каталог</a></li>
-        <li aria-current="page">Мастер и Маргарита</li>
-      </ol>
-    </nav>
-    <article class="book">
-      <div class="book__cover" role="img" aria-label="Обложка книги «Мастер и Маргарита»">
-        <span class="book__cover-text">М&nbsp;и&nbsp;М</span>
-      </div>
-      <div class="book__info">
-        <h1 class="book__title">Мастер и Маргарита</h1>
-        <p class="book__author">Михаил Булгаков</p>
-        <span class="badge badge--ok">В наличии: 3 экз.</span>
-        <dl class="book__details">
-          <div class="book__row"><dt>Жанр</dt><dd>Роман</dd></div>
-          <div class="book__row"><dt>Год издания</dt><dd>1967</dd></div>
-          <div class="book__row"><dt>Страниц</dt><dd>480</dd></div>
-          <div class="book__row"><dt>Язык</dt><dd>Русский</dd></div>
-        </dl>
-        <section class="book__section" aria-labelledby="about-title">
-          <h2 class="book__subtitle" id="about-title">О книге</h2>
-          <p>Роман о визите дьявола в Москву 1930-х годов, о любви Мастера и Маргариты и о судьбе Понтия Пилата. Одно из самых известных произведений русской литературы XX века.</p>
-        </section>
-        <a class="button" href="loan.html">Оформить выдачу</a>
-      </div>
-    </article>
+    <div id="book-root" aria-live="polite"></div>
   </main>
   <footer class="footer">
     <div class="footer__inner container">
@@ -60,5 +35,6 @@
       <p class="footer__text"><a class="footer__link" href="mailto:info@booknest.kz">info@booknest.kz</a></p>
     </div>
   </footer>
+  <script type="module" src="book.js"></script>
 </body>
 </html>
