@@ -21,6 +21,7 @@
           <li><a class="nav__link" aria-current="page" href="index.html">Каталог</a></li>
           <li><a class="nav__link" href="book.html">Книга</a></li>
           <li><a class="nav__link" href="loan.html">Оформить выдачу</a></li>
+          <li><a class="nav__link" href="#wishlist">Мой список <span class="counter" id="wish-counter">0</span></a></li>
         </ul>
       </nav>
     </div>
@@ -31,122 +32,47 @@
     <div class="catalog-layout">
       <aside class="catalog-layout__sidebar filters" aria-labelledby="filters-title">
         <h2 class="filters__title" id="filters-title">Фильтры</h2>
-        <form class="form" action="#" method="get" role="search">
+        <form class="form" id="filters-form" action="#" role="search">
           <div class="form__field">
             <label class="form__label" for="search">Поиск</label>
-            <input class="form__input" type="search" id="search" name="q" placeholder="Название или автор">
+            <input class="form__input" type="search" id="search" name="query" placeholder="Название или автор" autocomplete="off">
           </div>
           <div class="form__field">
             <label class="form__label" for="genre">Жанр</label>
             <select class="form__input" id="genre" name="genre">
               <option value="">Все жанры</option>
-              <option>Роман</option>
-              <option>Фэнтези</option>
-              <option>Антиутопия</option>
-              <option>Программирование</option>
             </select>
           </div>
           <fieldset class="form__group">
             <legend class="form__label">Наличие</legend>
-            <label class="form__check"><input type="checkbox" name="available" checked> Только в наличии</label>
+            <label class="form__check"><input type="checkbox" name="onlyAvailable"> Только доступные</label>
           </fieldset>
-          <button class="button" type="submit">Применить</button>
+          <div class="form__field">
+            <label class="form__label" for="sort">Сортировка</label>
+            <select class="form__input" id="sort" name="sort">
+              <option value="title">По названию (А–Я)</option>
+              <option value="year">По году (новые сначала)</option>
+              <option value="rating">По рейтингу</option>
+            </select>
+          </div>
+          <button class="button button--secondary" type="button" data-action="reset">Сбросить фильтры</button>
         </form>
       </aside>
       <section class="catalog-layout__content catalog" aria-labelledby="catalog-title">
-        <h2 class="catalog__title" id="catalog-title">Найдено книг: 8</h2>
-        <ul class="catalog__list">
-          <li class="catalog__item">
-            <article class="card">
-              <div class="card__body">
-                <p class="card__genre">Роман</p>
-                <h3 class="card__title">Мастер и Маргарита</h3>
-                <p class="card__meta">Михаил Булгаков, 1967</p>
-                <span class="badge badge--ok">В наличии</span>
-              </div>
-              <a class="button button--secondary card__action" href="book.html">Подробнее<span class="visually-hidden"> о книге «Мастер и Маргарита»</span></a>
-            </article>
-          </li>
-          <li class="catalog__item">
-            <article class="card">
-              <div class="card__body">
-                <p class="card__genre">Роман</p>
-                <h3 class="card__title">Преступление и наказание</h3>
-                <p class="card__meta">Фёдор Достоевский, 1866</p>
-                <span class="badge badge--ok">В наличии</span>
-              </div>
-              <a class="button button--secondary card__action" href="book.html">Подробнее<span class="visually-hidden"> о книге «Преступление и наказание»</span></a>
-            </article>
-          </li>
-          <li class="catalog__item">
-            <article class="card">
-              <div class="card__body">
-                <p class="card__genre">Антиутопия</p>
-                <h3 class="card__title">1984</h3>
-                <p class="card__meta">Джордж Оруэлл, 1949</p>
-                <span class="badge badge--busy">Выдана</span>
-              </div>
-              <a class="button button--secondary card__action" href="book.html">Подробнее<span class="visually-hidden"> о книге «1984»</span></a>
-            </article>
-          </li>
-          <li class="catalog__item">
-            <article class="card">
-              <div class="card__body">
-                <p class="card__genre">Роман-эпопея</p>
-                <h3 class="card__title">Путь Абая</h3>
-                <p class="card__meta">Мухтар Ауэзов, 1942</p>
-                <span class="badge badge--ok">В наличии</span>
-              </div>
-              <a class="button button--secondary card__action" href="book.html">Подробнее<span class="visually-hidden"> о книге «Путь Абая»</span></a>
-            </article>
-          </li>
-          <li class="catalog__item">
-            <article class="card">
-              <div class="card__body">
-                <p class="card__genre">Фэнтези</p>
-                <h3 class="card__title">Гарри Поттер и философский камень</h3>
-                <p class="card__meta">Джоан Роулинг, 1997</p>
-                <span class="badge badge--ok">В наличии</span>
-              </div>
-              <a class="button button--secondary card__action" href="book.html">Подробнее<span class="visually-hidden"> о книге «Гарри Поттер и философский камень»</span></a>
-            </article>
-          </li>
-          <li class="catalog__item">
-            <article class="card">
-              <div class="card__body">
-                <p class="card__genre">Сказка</p>
-                <h3 class="card__title">Маленький принц</h3>
-                <p class="card__meta">Антуан де Сент-Экзюпери, 1943</p>
-                <span class="badge badge--busy">Выдана</span>
-              </div>
-              <a class="button button--secondary card__action" href="book.html">Подробнее<span class="visually-hidden"> о книге «Маленький принц»</span></a>
-            </article>
-          </li>
-          <li class="catalog__item">
-            <article class="card">
-              <div class="card__body">
-                <p class="card__genre">Программирование</p>
-                <h3 class="card__title">Чистый код</h3>
-                <p class="card__meta">Роберт Мартин, 2008</p>
-                <span class="badge badge--ok">В наличии</span>
-              </div>
-              <a class="button button--secondary card__action" href="book.html">Подробнее<span class="visually-hidden"> о книге «Чистый код»</span></a>
-            </article>
-          </li>
-          <li class="catalog__item">
-            <article class="card">
-              <div class="card__body">
-                <p class="card__genre">Исторический роман</p>
-                <h3 class="card__title">Кочевники</h3>
-                <p class="card__meta">Ильяс Есенберлин, 1976</p>
-                <span class="badge badge--ok">В наличии</span>
-              </div>
-              <a class="button button--secondary card__action" href="book.html">Подробнее<span class="visually-hidden"> о книге «Кочевники»</span></a>
-            </article>
-          </li>
-        </ul>
+        <h2 class="catalog__title" id="catalog-title" aria-live="polite">Найдено: 0 книг</h2>
+        <ul class="catalog__list" id="catalog-list"></ul>
+        <div class="empty" id="catalog-empty" hidden>
+          <p class="empty__title">Ничего не найдено</p>
+          <p class="empty__hint">Попробуйте изменить запрос, выбрать другой жанр или снять галочку «Только доступные».</p>
+          <button class="button" type="button" data-action="reset">Сбросить фильтры</button>
+        </div>
       </section>
     </div>
+    <section class="wishlist" id="wishlist" aria-labelledby="wishlist-title">
+      <h2 class="wishlist__title" id="wishlist-title">Мой список (0)</h2>
+      <p class="wishlist__empty" id="wishlist-empty">Список пуст. Нажмите «Хочу прочитать» на карточке книги.</p>
+      <ul class="wishlist__list" id="wishlist-list"></ul>
+    </section>
   </main>
   <footer class="footer">
     <div class="footer__inner container">
@@ -154,5 +80,6 @@
       <p class="footer__text"><a class="footer__link" href="mailto:info@booknest.kz">info@booknest.kz</a></p>
     </div>
   </footer>
+  <script type="module" src="main.js"></script>
 </body>
 </html>
