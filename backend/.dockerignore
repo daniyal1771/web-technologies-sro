@@ -1,0 +1,18 @@
+# не попадает в образ: окружение, секреты, кэши, тесты и документация
+.env
+.env.*
+!.env.example
+.git
+.venv
+venv
+__pycache__
+*.pyc
+.pytest_cache
+.ruff_cache
+tests
+requirements-dev.txt
+openapi.json
+*.postman_collection.json
+README.md
+Dockerfile
+.dockerignore
