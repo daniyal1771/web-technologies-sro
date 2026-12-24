@@ -1,0 +1,8 @@
+fastapi==0.168.4
+starlette==1.7.0
+pydantic==2.13.5
+uvicorn==0.54.0
+# для проверки
+ruff==0.17.8
+pytest==9.1.1
+httpx==0.29.0
