@@ -1,12 +1,12 @@
-"""Выдача и возврат книг. Выдача выполняется в одной транзакции с блокировкой строки книги."""
+"""Выдача и возврат книг с проверкой владения. Выдача — одна транзакция с блокировкой строки книги."""
 
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from sqlalchemy.orm import Session
 
-from app.core.errors import ConflictError, NotFoundError
-from app.models import Loan
+from app.core.errors import ConflictError, ForbiddenError, NotFoundError
+from app.models import Loan, User
 from app.repositories.books import BookRepository
 from app.repositories.loans import LoanRepository
 from app.schemas.loan import LoanCreate
@@ -25,6 +25,11 @@ def to_read(loan: Loan) -> dict[str, Any]:
     }
 
 
+def can_see(user: User, loan: Loan) -> bool:
+    """Проверка владения: читатель видит только свои выдачи, библиотекарь — все."""
+    return user.role == "librarian" or loan.user_id == user.id
+
+
 class LoanService:
     def __init__(self, db: Session) -> None:
         self.db = db
@@ -32,35 +37,45 @@ class LoanService:
         self.books = BookRepository(db)
 
     def find(
-        self, *, user_id: int | None, overdue: bool | None, offset: int, limit: int
+        self, user: User, *, user_id: int | None, overdue: bool | None, offset: int, limit: int
     ) -> tuple[list[dict[str, Any]], int]:
+        if user.role != "librarian":
+            user_id = user.id  # читателю фильтр по чужому user_id не поможет
         rows, total = self.loans.find(user_id=user_id, overdue=overdue, offset=offset, limit=limit)
         return [to_read(loan) for loan in rows], total
 
-    def create(self, data: LoanCreate) -> dict[str, Any]:
+    def get(self, user: User, loan_id: int) -> dict[str, Any]:
+        loan = self.loans.get(loan_id)
+        # чужая выдача → 404, а не 403: так нельзя узнать, что выдача с таким id существует
+        if loan is None or not can_see(user, loan):
+            raise NotFoundError("Выдача не найдена")
+        return to_read(loan)
+
+    def create(self, user: User, data: LoanCreate) -> dict[str, Any]:
+        if data.user_id is not None and data.user_id != user.id and user.role != "librarian":
+            raise ForbiddenError("Читатель может брать книги только на себя")
+        reader_id = data.user_id or user.id
         try:
-            # 1. блокируем книгу: параллельная выдача той же книги будет ждать конца этой транзакции
-            book = self.books.get_for_update(data.book_id)
+            book = self.books.get_for_update(data.book_id)  # блокировка строки книги
             if book is None:
                 raise NotFoundError("Книга не найдена")
-            if not self.loans.user_exists(data.user_id):
+            if not self.loans.user_exists(reader_id):
                 raise NotFoundError("Читатель не найден")
-            # 2. проверяем правила предметной области
-            if self.loans.user_has_active(data.user_id, data.book_id):
+            if self.loans.user_has_active(reader_id, data.book_id):
                 raise ConflictError("У читателя уже есть невозвращённый экземпляр этой книги")
             if self.books.active_loans(data.book_id) >= book.copies_total:
                 raise ConflictError("Нет свободных экземпляров этой книги")
-            # 3. создаём выдачу и фиксируем транзакцию
-            loan = self.loans.add(data.book_id, data.user_id, datetime.now(UTC) + timedelta(days=data.days))
+            loan = self.loans.add(data.book_id, reader_id, datetime.now(UTC) + timedelta(days=data.days))
             self.db.commit()
         except Exception:
-            self.db.rollback()  # блокировка снимается, ничего не сохраняется
+            self.db.rollback()
             raise
         return to_read(loan)
 
-    def return_book(self, loan_id: int) -> dict[str, Any]:
+    def return_book(self, user: User, loan_id: int) -> dict[str, Any]:
         loan = self.loans.get(loan_id, for_update=True)
-        if loan is None:
+        if loan is None or not can_see(user, loan):
+            self.db.rollback()
             raise NotFoundError("Выдача не найдена")
         if loan.returned_at is not None:
             self.db.rollback()

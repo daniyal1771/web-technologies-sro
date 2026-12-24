@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "BookNest API",
-    "description": "\nREST API электронной библиотеки **BookNest**: книги и авторы.\n\n* Список возвращается в конверте `{items, total, page, size}`.\n* Ошибки: `404` — не найдено, `409` — конфликт (дубликат ISBN, нет свободных экземпляров),\n  `422` — данные не прошли проверку.\n* Данные хранятся в PostgreSQL, схема создаётся миграциями Alembic.\n",
-    "version": "2.0.0"
+    "description": "\nREST API электронной библиотеки **BookNest**: книги и авторы.\n\n* Список возвращается в конверте `{items, total, page, size}`.\n* Ошибки: `404` — не найдено, `409` — конфликт (дубликат ISBN, нет свободных экземпляров),\n  `422` — данные не прошли проверку.\n* Данные хранятся в PostgreSQL, схема создаётся миграциями Alembic.\n* Вход: `POST /api/v1/auth/token` (кнопка **Authorize**). Читать каталог можно без входа,\n  изменять — только роли `librarian`; выдачи — только после входа, читатель видит только свои.\n",
+    "version": "3.0.0"
   },
   "paths": {
     "/health": {
@@ -29,6 +29,234 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/auth/register": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Регистрация читателя",
+        "operationId": "register_api_v1_auth_register_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserRead"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Конфликт: такая запись уже есть или её нельзя удалить",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "example": {
+                  "detail": "Книга с таким ISBN уже существует"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Данные не прошли проверку",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "example": {
+                  "detail": "Данные не прошли проверку",
+                  "errors": [
+                    {
+                      "field": "isbn",
+                      "message": "ISBN должен содержать 10 или 13 цифр"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/token": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Вход (OAuth2 password flow): username = email",
+        "operationId": "login_api_v1_auth_token_post",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_login_api_v1_auth_token_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или токен недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "example": {
+                  "detail": "Требуется вход"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Данные не прошли проверку",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "example": {
+                  "detail": "Данные не прошли проверку",
+                  "errors": [
+                    {
+                      "field": "isbn",
+                      "message": "ISBN должен содержать 10 или 13 цифр"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Новый access-токен по refresh-токену",
+        "operationId": "refresh_api_v1_auth_refresh_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или токен недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "example": {
+                  "detail": "Требуется вход"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Данные не прошли проверку",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "example": {
+                  "detail": "Данные не прошли проверку",
+                  "errors": [
+                    {
+                      "field": "isbn",
+                      "message": "ISBN должен содержать 10 или 13 цифр"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Текущий пользователь",
+        "operationId": "me_api_v1_auth_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или токен недействителен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                },
+                "example": {
+                  "detail": "Требуется вход"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
       }
     },
     "/api/v1/books": {
@@ -178,6 +406,11 @@
         ],
         "summary": "Добавить книгу",
         "operationId": "create_book_api_v1_books_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -195,6 +428,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BookRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или токен недействителен",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Требуется вход"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Недостаточно прав",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Недостаточно прав для этой операции"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
                 }
               }
             }
@@ -297,6 +556,11 @@
         ],
         "summary": "Изменить переданные поля книги",
         "operationId": "update_book_api_v1_books__book_id__patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "book_id",
@@ -328,6 +592,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BookRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или токен недействителен",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Требуется вход"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Недостаточно прав",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Недостаточно прав для этой операции"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
                 }
               }
             }
@@ -385,6 +675,11 @@
         ],
         "summary": "Удалить книгу",
         "operationId": "delete_book_api_v1_books__book_id__delete",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "book_id",
@@ -402,6 +697,32 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "401": {
+            "description": "Нет токена или токен недействителен",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Требуется вход"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Недостаточно прав",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Недостаточно прав для этой операции"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
           },
           "404": {
             "description": "Запись не найдена",
@@ -535,6 +856,11 @@
         ],
         "summary": "Добавить автора",
         "operationId": "create_author_api_v1_authors_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -552,6 +878,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AuthorRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или токен недействителен",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Требуется вход"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Недостаточно прав",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Недостаточно прав для этой операции"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
                 }
               }
             }
@@ -641,6 +993,11 @@
         ],
         "summary": "Изменить переданные поля автора",
         "operationId": "update_author_api_v1_authors__author_id__patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "author_id",
@@ -672,6 +1029,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AuthorRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или токен недействителен",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Требуется вход"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Недостаточно прав",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Недостаточно прав для этой операции"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
                 }
               }
             }
@@ -716,6 +1099,11 @@
         ],
         "summary": "Удалить автора",
         "operationId": "delete_author_api_v1_authors__author_id__delete",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "author_id",
@@ -733,6 +1121,32 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "401": {
+            "description": "Нет токена или токен недействителен",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Требуется вход"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Недостаточно прав",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Недостаточно прав для этой операции"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
           },
           "404": {
             "description": "Запись не найдена",
@@ -863,8 +1277,13 @@
         "tags": [
           "loans"
         ],
-        "summary": "Список выдач",
+        "summary": "Выдачи: читатель — свои, библиотекарь — все",
         "operationId": "list_loans_api_v1_loans_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "user_id",
@@ -880,10 +1299,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Только выдачи этого читателя",
+              "description": "Фильтр по читателю (для библиотекаря)",
               "title": "User Id"
             },
-            "description": "Только выдачи этого читателя"
+            "description": "Фильтр по читателю (для библиотекаря)"
           },
           {
             "name": "overdue",
@@ -942,6 +1361,19 @@
               }
             }
           },
+          "401": {
+            "description": "Нет токена или токен недействителен",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Требуется вход"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Данные не прошли проверку",
             "content": {
@@ -967,8 +1399,13 @@
         "tags": [
           "loans"
         ],
-        "summary": "Выдать книгу",
+        "summary": "Взять книгу",
         "operationId": "create_loan_api_v1_loans_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -986,6 +1423,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LoanRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или токен недействителен",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Требуется вход"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Недостаточно прав",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Недостаточно прав для этой операции"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
                 }
               }
             }
@@ -1039,12 +1502,91 @@
       }
     },
     "/api/v1/loans/{loan_id}": {
+      "get": {
+        "tags": [
+          "loans"
+        ],
+        "summary": "Выдача по id (чужая — 404)",
+        "operationId": "get_loan_api_v1_loans__loan_id__get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "loan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Идентификатор выдачи",
+              "title": "Loan Id"
+            },
+            "description": "Идентификатор выдачи"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или токен недействителен",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Требуется вход"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Запись не найдена",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Книга не найдена"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
       "patch": {
         "tags": [
           "loans"
         ],
-        "summary": "Отметить возврат книги",
+        "summary": "Вернуть книгу",
         "operationId": "update_loan_api_v1_loans__loan_id__patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "loan_id",
@@ -1076,6 +1618,19 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LoanRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет токена или токен недействителен",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Требуется вход"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
                 }
               }
             }
@@ -1291,6 +1846,65 @@
         "type": "object",
         "title": "AuthorUpdate",
         "description": "Частичное обновление: все поля необязательные."
+      },
+      "Body_login_api_v1_auth_token_post": {
+        "properties": {
+          "grant_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^password$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grant Type"
+          },
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "title": "Password"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope",
+            "default": ""
+          },
+          "client_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id"
+          },
+          "client_secret": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "format": "password",
+            "title": "Client Secret"
+          }
+        },
+        "type": "object",
+        "required": [
+          "username",
+          "password"
+        ],
+        "title": "Body_login_api_v1_auth_token_post"
       },
       "BookCreate": {
         "properties": {
@@ -1660,16 +2274,21 @@
             "minimum": 1.0,
             "title": "Book Id",
             "examples": [
-              5
+              3
             ]
           },
           "user_id": {
-            "type": "integer",
-            "minimum": 1.0,
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "User Id",
-            "examples": [
-              7
-            ]
+            "description": "Только для библиотекаря; читатель всегда берёт книгу на себя"
           },
           "days": {
             "type": "integer",
@@ -1683,8 +2302,7 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "book_id",
-          "user_id"
+          "book_id"
         ],
         "title": "LoanCreate"
       },
@@ -1863,6 +2481,122 @@
         ],
         "title": "Page[LoanRead]"
       },
+      "RefreshIn": {
+        "properties": {
+          "refresh_token": {
+            "type": "string",
+            "title": "Refresh Token"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "refresh_token"
+        ],
+        "title": "RefreshIn"
+      },
+      "RegisterIn": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+            "title": "Email",
+            "examples": [
+              "reader@example.kz"
+            ]
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 72,
+            "minLength": 8,
+            "title": "Password",
+            "examples": [
+              "Reader2026"
+            ]
+          },
+          "full_name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 2,
+            "title": "Full Name",
+            "examples": [
+              "Иван Петров"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "email",
+          "password",
+          "full_name"
+        ],
+        "title": "RegisterIn"
+      },
+      "TokenOut": {
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "title": "Access Token"
+          },
+          "refresh_token": {
+            "type": "string",
+            "title": "Refresh Token"
+          },
+          "token_type": {
+            "type": "string",
+            "const": "bearer",
+            "title": "Token Type",
+            "default": "bearer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "access_token",
+          "refresh_token"
+        ],
+        "title": "TokenOut"
+      },
+      "UserRead": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "member",
+              "librarian"
+            ],
+            "title": "Role"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "full_name",
+          "role"
+        ],
+        "title": "UserRead"
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -1902,6 +2636,17 @@
           "type"
         ],
         "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "OAuth2PasswordBearer": {
+        "type": "oauth2",
+        "flows": {
+          "password": {
+            "scopes": {},
+            "tokenUrl": "/api/v1/auth/token"
+          }
+        }
       }
     }
   }

@@ -1,4 +1,4 @@
-# BookNest API (ЛР 8): PostgreSQL + SQLAlchemy + Alembic
+# BookNest API (ЛР 8–9): PostgreSQL, SQLAlchemy, Alembic, JWT
 
 API из ЛР 7 теперь хранит данные в PostgreSQL. Схема создаётся только миграциями Alembic.
 
@@ -11,10 +11,10 @@ cd backend
 python -m venv .venv
 .venv\Scripts\activate            # Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
-copy .env.example .env            # Linux/macOS: cp .env.example .env — и укажите пароль
+copy .env.example .env            # Linux/macOS: cp .env.example .env — укажите пароль БД и SECRET_KEY
 
 createdb -U postgres booknest_orm  # пустая база
-alembic upgrade head               # схема: ревизии 0001 и 0002
+alembic upgrade head               # схема: ревизии 0001, 0002, 0003
 python -m scripts.seed             # тестовые данные из db/seed.sql
 uvicorn app.main:app --reload      # http://127.0.0.1:8000/docs
 ```
@@ -48,3 +48,14 @@ alembic/       миграции: 0001 — таблицы и ограничени
   в POST можно передать `extra_genres`. Остальные поля, пути и коды не изменились.
 * Новые эндпоинты выдач: `GET /api/v1/loans`, `POST /api/v1/loans` (201 / 404 / 409), `PATCH /api/v1/loans/{id}`.
 * `DELETE /api/v1/books/{id}` возвращает 409, если у книги есть история выдач.
+
+## Аутентификация (ЛР 9)
+
+* `POST /api/v1/auth/register` — регистрация читателя (пароль от 8 символов, буквы и цифры; 409 — email занят).
+* `POST /api/v1/auth/token` — вход по OAuth2 password flow (`username` = email), выдаёт access (30 мин) и refresh (7 дней).
+* `POST /api/v1/auth/refresh` — новый access-токен; `GET /api/v1/auth/me` — текущий пользователь.
+* Роли: `member` — читает каталог, берёт и возвращает **свои** книги; `librarian` — управляет каталогом и видит все выдачи.
+* `SECRET_KEY` обязателен и задаётся только в окружении: `python -c "import secrets; print(secrets.token_hex(32))"`.
+
+Демо-аккаунты после `python -m scripts.seed`: `daniyal@example.kz` / `Librarian2026` (librarian),
+`aigerim@example.kz` / `Member2026` (member). Отчёт по безопасности — `docs/security-review.md`.
