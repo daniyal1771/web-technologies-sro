@@ -6,5 +6,5 @@ export default defineConfig({
   base: '/web-technologies-sro/',
   plugins: [react()],
   // minify: false — чтобы в React DevTools были видны настоящие имена компонентов
-  build: { outDir: '../docs', emptyOutDir: false, minify: false },
+  build: { outDir: 'dist', minify: false },
 });
