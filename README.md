@@ -1,4 +1,4 @@
-# BookNest — электронная библиотека (Full-Stack, ЛР 10)
+# BookNest — электронная библиотека (Full-Stack, ЛР 10–11)
 
 Клиент на React работает только с собственным API на FastAPI, данные хранятся в PostgreSQL.
 Сквозной сценарий: регистрация → вход → каталог → создание книги → редактирование → выдача → возврат → выход.
@@ -18,6 +18,55 @@
 * `authors` 1:N `books`; `books` M:N `genres` через `book_genres` (один жанр основной);
 * `users` 1:1 `profiles`; в `users` — email, `password_hash` (bcrypt), `role` (`member` / `librarian`), `is_active`;
 * `loans` — выдачи: книга, читатель, дата выдачи, срок, дата возврата.
+
+## Запуск в Docker
+
+Нужен только Docker (Docker Desktop на Windows/macOS). Две команды:
+
+```bash
+copy .env.example .env        # Linux/macOS: cp .env.example .env — заполните пустые значения
+docker compose up -d --build  # сайт: http://localhost:8080
+```
+
+Что поднимается (`docker-compose.yml`):
+
+| Сервис | Образ | Что делает |
+|---|---|---|
+| `db` | `postgres:17-alpine` | база; данные в именованном томе `pgdata`, healthcheck `pg_isready` |
+| `api` | `./backend/Dockerfile` | при старте `alembic upgrade head`, при `SEED_ON_START=true` — тестовые данные (только в пустую базу), затем uvicorn; стартует после того, как `db` стал healthy; наружу не опубликован |
+| `web` | `./react-app/Dockerfile` (multi-stage: Node → Nginx) | раздаёт собранный клиент, `try_files` для маршрутов SPA, `/api` проксирует на `api:8000` |
+
+Наружу открыт один порт — `WEB_PORT` (8080). Сервисы обращаются друг к другу по имени (`db`, `api`), не по `localhost`.
+
+Полезные команды:
+
+```bash
+docker compose ps                                   # состояние и healthcheck
+docker images booknest-web booknest-api             # размеры образов
+docker compose logs -f api                          # журнал api (с request_id)
+docker compose exec db psql -U booknest -d booknest -c "\dt"   # таблицы в контейнере БД
+docker compose down        # остановить, данные остаются в томе
+docker compose down -v     # остановить и удалить том (данные удаляются)
+```
+
+### Переменные окружения Docker (`.env` в корне)
+
+| Переменная | Обязательна | Назначение |
+|---|---|---|
+| `POSTGRES_DB`, `POSTGRES_USER` | да | имя базы и пользователя PostgreSQL |
+| `POSTGRES_PASSWORD` | да | пароль PostgreSQL (латинские буквы и цифры) |
+| `SECRET_KEY` | да | ключ подписи JWT |
+| `ACCESS_TOKEN_MINUTES`, `REFRESH_TOKEN_DAYS` | нет | срок жизни токенов |
+| `LOG_LEVEL` | нет | уровень журнала api |
+| `SEED_ON_START` | нет | `true` — заполнить пустую базу тестовыми данными |
+| `DEMO_LIBRARIAN_PASSWORD`, `DEMO_MEMBER_PASSWORD` | нет | пароли демо-аккаунтов |
+| `WEB_PORT` | нет | порт сайта на компьютере (по умолчанию 8080) |
+
+## CI
+
+`.github/workflows/ci.yml` на каждый Pull Request: ruff + pytest (с PostgreSQL), ESLint + Vitest + сборка клиента,
+затем `docker compose up --build` и проверки: API через Nginx, прямая ссылка `/books/42`, API не опубликован,
+данные сохраняются после `down`/`up`.
 
 ## Переменные окружения
 
@@ -43,7 +92,7 @@
 | `VITE_API_URL` | базовый адрес API для клиента — относительный `/api/v1` |
 | `VITE_DEV_PORT` | порт сайта в режиме разработки |
 
-## Запуск
+## Запуск без Docker (для разработки)
 
 Нужны Python 3.11+, Node.js 20+ и PostgreSQL 14+.
 
@@ -52,7 +101,7 @@
 cd backend
 python -m venv .venv
 .venv\Scripts\activate                 # Linux/macOS: source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 copy .env.example .env                 # Linux/macOS: cp — заполните DATABASE_URL, SECRET_KEY, пароли демо
 createdb -U postgres booknest
 alembic upgrade head

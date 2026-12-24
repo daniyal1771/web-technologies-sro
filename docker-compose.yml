@@ -1,0 +1,57 @@
+# BookNest в Docker: db (PostgreSQL) + api (FastAPI) + web (Nginx со сборкой клиента).
+# Запуск:  copy .env.example .env  (заполнить)  →  docker compose up -d --build
+# Наружу открыт только порт web; api и db доступны только внутри сети compose.
+name: booknest
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?задайте POSTGRES_DB в .env}
+      POSTGRES_USER: ${POSTGRES_USER:?задайте POSTGRES_USER в .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?задайте POSTGRES_PASSWORD в .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data   # именованный том: данные переживают down/up
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: ./backend
+    image: booknest-api
+    restart: unless-stopped
+    environment:
+      # обращение к базе по имени сервиса db, а не localhost
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      SECRET_KEY: ${SECRET_KEY:?задайте SECRET_KEY в .env}
+      ACCESS_TOKEN_MINUTES: ${ACCESS_TOKEN_MINUTES:-30}
+      REFRESH_TOKEN_DAYS: ${REFRESH_TOKEN_DAYS:-7}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      SEED_ON_START: ${SEED_ON_START:-false}
+      SEED_FILE: /app/seed/seed.sql
+      DEMO_LIBRARIAN_PASSWORD: ${DEMO_LIBRARIAN_PASSWORD:-}
+      DEMO_MEMBER_PASSWORD: ${DEMO_MEMBER_PASSWORD:-}
+    volumes:
+      - ./db/seed.sql:/app/seed/seed.sql:ro   # тестовые данные (только чтение)
+    depends_on:
+      db:
+        condition: service_healthy            # api стартует, когда база готова принимать запросы
+    # ports нет: API не публикуется наружу, к нему ходит только Nginx
+
+  web:
+    build: ./react-app
+    image: booknest-web
+    restart: unless-stopped
+    environment:
+      API_UPSTREAM: api:8000
+    ports:
+      - "${WEB_PORT:-8080}:80"                # единственный открытый порт
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pgdata:
