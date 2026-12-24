@@ -1,4 +1,6 @@
-# BookNest API (ЛР 8–9): PostgreSQL, SQLAlchemy, Alembic, JWT
+# BookNest API (ЛР 8–10): PostgreSQL, SQLAlchemy, Alembic, JWT
+
+Общий запуск клиента и сервера, переменные окружения и тесты — в корневом `README.md`.
 
 API из ЛР 7 теперь хранит данные в PostgreSQL. Схема создаётся только миграциями Alembic.
 
@@ -11,9 +13,9 @@ cd backend
 python -m venv .venv
 .venv\Scripts\activate            # Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
-copy .env.example .env            # Linux/macOS: cp .env.example .env — укажите пароль БД и SECRET_KEY
+copy .env.example .env            # Linux/macOS: cp .env.example .env — заполните переменные
 
-createdb -U postgres booknest_orm  # пустая база
+createdb -U postgres booknest      # пустая база
 alembic upgrade head               # схема: ревизии 0001, 0002, 0003
 python -m scripts.seed             # тестовые данные из db/seed.sql
 uvicorn app.main:app --reload      # http://127.0.0.1:8000/docs
@@ -57,5 +59,13 @@ alembic/       миграции: 0001 — таблицы и ограничени
 * Роли: `member` — читает каталог, берёт и возвращает **свои** книги; `librarian` — управляет каталогом и видит все выдачи.
 * `SECRET_KEY` обязателен и задаётся только в окружении: `python -c "import secrets; print(secrets.token_hex(32))"`.
 
-Демо-аккаунты после `python -m scripts.seed`: `daniyal@example.kz` / `Librarian2026` (librarian),
-`aigerim@example.kz` / `Member2026` (member). Отчёт по безопасности — `docs/security-review.md`.
+Демо-аккаунты после `python -m scripts.seed`: `daniyal@example.kz` (librarian), `aigerim@example.kz` (member);
+пароли задаются в `DEMO_LIBRARIAN_PASSWORD` и `DEMO_MEMBER_PASSWORD`. Отчёт по безопасности — `docs/security-review.md`.
+
+## Интеграция (ЛР 10)
+
+* Единый формат ошибок `{code, message, details, request_id}` для 401/403/404/409/422/500 и неизвестных адресов
+  (`app/core/errors.py`).
+* `X-Request-ID`: принимается от клиента (если безопасный) или создаётся, возвращается в заголовке и пишется в журнал
+  (`app/core/request_id.py`).
+* Тесты: отдельная база, каждый тест — в транзакции с откатом (`tests/conftest.py`), порядок не важен.

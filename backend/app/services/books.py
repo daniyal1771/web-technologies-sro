@@ -11,6 +11,8 @@ from app.repositories.authors import AuthorRepository
 from app.repositories.books import BookRepository
 from app.schemas.book import BookCreate, BookUpdate
 
+ISBN_TAKEN = "Книга с таким ISBN уже существует"
+
 
 def to_read(book: Book, on_hand: int) -> dict[str, Any]:
     links = sorted(book.genre_links, key=lambda link: (not link.is_primary, link.genre.code))
@@ -62,19 +64,21 @@ class BookService:
 
     def _check_author(self, author_id: int) -> None:
         if not self.authors.exists(author_id):
-            raise UnprocessableError("Автор с таким id не существует")
+            raise UnprocessableError(
+                "Данные не прошли проверку", [{"field": "author_id", "message": "Автор с таким id не существует"}]
+            )
 
     def _commit(self) -> None:
         try:
             self.db.commit()
         except IntegrityError as exc:  # одновременная вставка того же ISBN
             self.db.rollback()
-            raise ConflictError("Книга с таким ISBN уже существует") from exc
+            raise ConflictError(ISBN_TAKEN, [{"field": "isbn", "message": ISBN_TAKEN}]) from exc
 
     def create(self, data: BookCreate) -> dict[str, Any]:
         self._check_author(data.author_id)
         if self.books.isbn_taken(data.isbn):
-            raise ConflictError("Книга с таким ISBN уже существует")
+            raise ConflictError(ISBN_TAKEN, [{"field": "isbn", "message": ISBN_TAKEN}])
         ids = self.books.genre_ids([data.genre, *data.extra_genres])
         book = Book(
             title=data.title,
@@ -99,9 +103,12 @@ class BookService:
         if "author_id" in changes:
             self._check_author(changes["author_id"])
         if "isbn" in changes and self.books.isbn_taken(changes["isbn"], exclude_id=book_id):
-            raise ConflictError("Книга с таким ISBN уже существует")
+            raise ConflictError(ISBN_TAKEN, [{"field": "isbn", "message": ISBN_TAKEN}])
         if "copies_total" in changes and changes["copies_total"] < self.books.active_loans(book_id):
-            raise UnprocessableError("copies_total не может быть меньше числа выданных экземпляров")
+            raise UnprocessableError(
+                "Данные не прошли проверку",
+                [{"field": "copies_total", "message": "Не может быть меньше числа выданных экземпляров"}],
+            )
         genre = changes.pop("genre", None)
         for field, value in changes.items():  # меняются только переданные поля
             setattr(book, field, value)

@@ -15,8 +15,10 @@ class FieldError(BaseModel):
 class ErrorOut(BaseModel):
     """Единый формат ошибки. Текст исключений Python клиенту не отдаётся."""
 
-    detail: str = Field(examples=["Книга не найдена"])
-    errors: list[FieldError] | None = Field(default=None, description="Ошибки по полям (только для 422)")
+    code: str = Field(examples=["not_found"], description="Машинный код ошибки")
+    message: str = Field(examples=["Книга не найдена"], description="Сообщение для пользователя")
+    details: list[FieldError] | None = Field(default=None, description="Ошибки по полям (422)")
+    request_id: str = Field(examples=["3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"], description="Как в заголовке X-Request-ID")
 
 
 class Page(BaseModel, Generic[T]):
