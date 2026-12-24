@@ -1,3 +1,4 @@
+# зависимости для работы приложения (они же ставятся в Docker-образ)
 fastapi==0.168.4
 starlette==1.7.0
 pydantic==2.13.5
@@ -10,7 +11,3 @@ pyjwt==2.15.0
 passlib[bcrypt]==1.7.4
 bcrypt==4.0.1
 python-multipart==0.0.32
-# для проверки
-ruff==0.17.8
-pytest==9.1.1
-httpx==0.29.0

@@ -12,7 +12,7 @@ API из ЛР 7 теперь хранит данные в PostgreSQL. Схема
 cd backend
 python -m venv .venv
 .venv\Scripts\activate            # Linux/macOS: source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt   # приложение + линтер и тесты
 copy .env.example .env            # Linux/macOS: cp .env.example .env — заполните переменные
 
 createdb -U postgres booknest      # пустая база
