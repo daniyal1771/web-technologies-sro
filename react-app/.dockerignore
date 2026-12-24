@@ -1,0 +1,18 @@
+# не попадает в контекст сборки: зависимости ставятся внутри образа, секреты и кэши не нужны
+node_modules
+dist
+.env
+.env.*
+!.env.example
+.git
+coverage
+*.log
+.vscode
+.idea
+Dockerfile
+.dockerignore
+README.md
+# тесты в образ не нужны
+src/**/*.test.ts
+src/**/*.test.tsx
+src/test
