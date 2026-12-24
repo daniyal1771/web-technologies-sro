@@ -1,6 +1,0 @@
-/* Дополнения для React-версии */
-.badge--info { background: var(--color-bg); color: var(--color-text-muted); border: 1px solid var(--color-border); }
-.search__row { flex-wrap: wrap; align-items: center; margin-top: var(--space-3); }
-.search__row .form__input { flex: 0 1 16rem; }
-.tags { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.catalog__title { margin-bottom: var(--space-4); }
