@@ -1,29 +1,30 @@
-"""Зависимости: хранилище и репозитории. В тестах get_storage подменяется."""
+"""Зависимости: сессия БД (одна на запрос) и сервисы."""
 
 from typing import Annotated
 
-from fastapi import Depends, Request
+from fastapi import Depends
+from sqlalchemy.orm import Session
 
-from app.repositories.authors import AuthorRepository
-from app.repositories.books import BookRepository
-from app.repositories.storage import Storage
+from app.db.session import get_db
+from app.services.authors import AuthorService
+from app.services.books import BookService
+from app.services.loans import LoanService
 
-
-def get_storage(request: Request) -> Storage:
-    storage: Storage = request.app.state.storage
-    return storage
-
-
-StorageDep = Annotated[Storage, Depends(get_storage)]
+DB = Annotated[Session, Depends(get_db)]
 
 
-def get_book_repo(storage: StorageDep) -> BookRepository:
-    return BookRepository(storage)
+def get_book_service(db: DB) -> BookService:
+    return BookService(db)
 
 
-def get_author_repo(storage: StorageDep) -> AuthorRepository:
-    return AuthorRepository(storage)
+def get_author_service(db: DB) -> AuthorService:
+    return AuthorService(db)
 
 
-Books = Annotated[BookRepository, Depends(get_book_repo)]
-Authors = Annotated[AuthorRepository, Depends(get_author_repo)]
+def get_loan_service(db: DB) -> LoanService:
+    return LoanService(db)
+
+
+Books = Annotated[BookService, Depends(get_book_service)]
+Authors = Annotated[AuthorService, Depends(get_author_service)]
+Loans = Annotated[LoanService, Depends(get_loan_service)]

@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "BookNest API",
-    "description": "\nREST API электронной библиотеки **BookNest**: книги и авторы.\n\n* Список возвращается в конверте `{items, total, page, size}`.\n* Ошибки: `404` — не найдено, `409` — конфликт (дубликат ISBN, у автора есть книги),\n  `422` — данные не прошли проверку.\n* Данные хранятся в памяти и сбрасываются при перезапуске.\n",
-    "version": "1.0.0"
+    "description": "\nREST API электронной библиотеки **BookNest**: книги и авторы.\n\n* Список возвращается в конверте `{items, total, page, size}`.\n* Ошибки: `404` — не найдено, `409` — конфликт (дубликат ISBN, нет свободных экземпляров),\n  `422` — данные не прошли проверку.\n* Данные хранятся в PostgreSQL, схема создаётся миграциями Alembic.\n",
+    "version": "2.0.0"
   },
   "paths": {
     "/health": {
@@ -409,6 +409,19 @@
               "application/json": {
                 "example": {
                   "detail": "Книга не найдена"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Конфликт: такая запись уже есть или её нельзя удалить",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Книга с таким ISBN уже существует"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -844,6 +857,276 @@
           }
         }
       }
+    },
+    "/api/v1/loans": {
+      "get": {
+        "tags": [
+          "loans"
+        ],
+        "summary": "Список выдач",
+        "operationId": "list_loans_api_v1_loans_get",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Только выдачи этого читателя",
+              "title": "User Id"
+            },
+            "description": "Только выдачи этого читателя"
+          },
+          {
+            "name": "overdue",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "true — только просроченные",
+              "title": "Overdue"
+            },
+            "description": "true — только просроченные"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Номер страницы, с 1",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "Номер страницы, с 1"
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Записей на странице",
+              "default": 20,
+              "title": "Size"
+            },
+            "description": "Записей на странице"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_LoanRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Данные не прошли проверку",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Данные не прошли проверку",
+                  "errors": [
+                    {
+                      "field": "isbn",
+                      "message": "ISBN должен содержать 10 или 13 цифр"
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "loans"
+        ],
+        "summary": "Выдать книгу",
+        "operationId": "create_loan_api_v1_loans_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoanCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanRead"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Запись не найдена",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Книга не найдена"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Конфликт: такая запись уже есть или её нельзя удалить",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Книга с таким ISBN уже существует"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Данные не прошли проверку",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Данные не прошли проверку",
+                  "errors": [
+                    {
+                      "field": "isbn",
+                      "message": "ISBN должен содержать 10 или 13 цифр"
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/loans/{loan_id}": {
+      "patch": {
+        "tags": [
+          "loans"
+        ],
+        "summary": "Отметить возврат книги",
+        "operationId": "update_loan_api_v1_loans__loan_id__patch",
+        "parameters": [
+          {
+            "name": "loan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Идентификатор выдачи",
+              "title": "Loan Id"
+            },
+            "description": "Идентификатор выдачи"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoanUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanRead"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Запись не найдена",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Книга не найдена"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Конфликт: такая запись уже есть или её нельзя удалить",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Книга с таким ISBN уже существует"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Данные не прошли проверку",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Данные не прошли проверку",
+                  "errors": [
+                    {
+                      "field": "isbn",
+                      "message": "ISBN должен содержать 10 или 13 цифр"
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -935,6 +1218,24 @@
         ],
         "title": "AuthorRead",
         "description": "Что сервер отдаёт клиенту (служебные поля не попадают)."
+      },
+      "AuthorShort": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "AuthorShort"
       },
       "AuthorUpdate": {
         "properties": {
@@ -1055,15 +1356,21 @@
               3
             ]
           },
-          "copies_available": {
-            "type": "integer",
-            "maximum": 1000.0,
-            "minimum": 0.0,
-            "title": "Copies Available",
-            "default": 1,
-            "examples": [
-              3
-            ]
+          "extra_genres": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "fantasy",
+                "classic",
+                "science",
+                "detective",
+                "other"
+              ]
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Extra Genres",
+            "description": "Дополнительные жанры"
           }
         },
         "additionalProperties": false,
@@ -1121,12 +1428,31 @@
           },
           "copies_available": {
             "type": "integer",
-            "title": "Copies Available"
+            "title": "Copies Available",
+            "description": "Свободно сейчас: всего минус невозвращённые выдачи"
           },
           "available": {
             "type": "boolean",
             "title": "Available",
             "description": "Есть ли свободный экземпляр"
+          },
+          "genres": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "fantasy",
+                "classic",
+                "science",
+                "detective",
+                "other"
+              ]
+            },
+            "type": "array",
+            "title": "Genres",
+            "description": "Все жанры книги, основной первый"
+          },
+          "author": {
+            "$ref": "#/components/schemas/AuthorShort"
           }
         },
         "type": "object",
@@ -1140,7 +1466,9 @@
           "pages",
           "copies_total",
           "copies_available",
-          "available"
+          "available",
+          "genres",
+          "author"
         ],
         "title": "BookRead"
       },
@@ -1249,22 +1577,6 @@
               }
             ],
             "title": "Copies Total"
-          },
-          "copies_available": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 1000.0,
-                "minimum": 0.0,
-                "examples": [
-                  3
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Copies Available"
           }
         },
         "additionalProperties": false,
@@ -1341,6 +1653,111 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "LoanCreate": {
+        "properties": {
+          "book_id": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Book Id",
+            "examples": [
+              5
+            ]
+          },
+          "user_id": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "User Id",
+            "examples": [
+              7
+            ]
+          },
+          "days": {
+            "type": "integer",
+            "maximum": 60.0,
+            "minimum": 1.0,
+            "title": "Days",
+            "description": "На сколько дней выдаётся книга",
+            "default": 14
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "book_id",
+          "user_id"
+        ],
+        "title": "LoanCreate"
+      },
+      "LoanRead": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "book_id": {
+            "type": "integer",
+            "title": "Book Id"
+          },
+          "user_id": {
+            "type": "integer",
+            "title": "User Id"
+          },
+          "loaned_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Loaned At"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Due At"
+          },
+          "returned_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returned At"
+          },
+          "overdue": {
+            "type": "boolean",
+            "title": "Overdue",
+            "description": "Срок прошёл, а книга не возвращена"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "book_id",
+          "user_id",
+          "loaned_at",
+          "due_at",
+          "returned_at",
+          "overdue"
+        ],
+        "title": "LoanRead"
+      },
+      "LoanUpdate": {
+        "properties": {
+          "returned": {
+            "type": "boolean",
+            "const": true,
+            "title": "Returned",
+            "description": "true — книгу вернули (отменить возврат нельзя)"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "returned"
+        ],
+        "title": "LoanUpdate"
+      },
       "Page_AuthorRead_": {
         "properties": {
           "items": {
@@ -1410,6 +1827,41 @@
           "size"
         ],
         "title": "Page[BookRead]"
+      },
+      "Page_LoanRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LoanRead"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total",
+            "description": "Сколько записей всего (с учётом фильтров)"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Page"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "size"
+        ],
+        "title": "Page[LoanRead]"
       },
       "ValidationError": {
         "properties": {

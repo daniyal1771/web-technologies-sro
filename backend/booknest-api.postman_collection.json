@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "BookNest API (ЛР 7)",
+    "name": "BookNest API (ЛР 8)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -11,7 +11,7 @@
   ],
   "item": [
     {
-      "name": "health — 200",
+      "name": "health",
       "request": {
         "method": "GET",
         "header": [
@@ -21,18 +21,12 @@
           }
         ],
         "url": {
-          "raw": "{{base}}/health",
-          "host": [
-            "{{base}}"
-          ],
-          "path": [
-            "health"
-          ]
+          "raw": "{{base}}/health"
         }
       }
     },
     {
-      "name": "Список книг: фильтры и сортировка — 200",
+      "name": "Каталог: фильтры, сортировка, пагинация",
       "request": {
         "method": "GET",
         "header": [
@@ -42,71 +36,12 @@
           }
         ],
         "url": {
-          "raw": "{{base}}/api/v1/books?genre=fantasy&available_only=true&sort=-year&page=1&size=10",
-          "host": [
-            "{{base}}"
-          ],
-          "path": [
-            "api",
-            "v1",
-            "books"
-          ],
-          "query": [
-            {
-              "key": "genre",
-              "value": "fantasy"
-            },
-            {
-              "key": "available_only",
-              "value": "true"
-            },
-            {
-              "key": "sort",
-              "value": "-year"
-            },
-            {
-              "key": "page",
-              "value": "1"
-            },
-            {
-              "key": "size",
-              "value": "10"
-            }
-          ]
+          "raw": "{{base}}/api/v1/books?genre=fantasy&available_only=true&sort=-year&page=1&size=10"
         }
       }
     },
     {
-      "name": "Неверная сортировка — 422",
-      "request": {
-        "method": "GET",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": {
-          "raw": "{{base}}/api/v1/books?sort=price",
-          "host": [
-            "{{base}}"
-          ],
-          "path": [
-            "api",
-            "v1",
-            "books"
-          ],
-          "query": [
-            {
-              "key": "sort",
-              "value": "price"
-            }
-          ]
-        }
-      }
-    },
-    {
-      "name": "1. Создание книги — 201",
+      "name": "Создание книги — 201",
       "request": {
         "method": "POST",
         "header": [
@@ -116,24 +51,16 @@
           }
         ],
         "url": {
-          "raw": "{{base}}/api/v1/books",
-          "host": [
-            "{{base}}"
-          ],
-          "path": [
-            "api",
-            "v1",
-            "books"
-          ]
+          "raw": "{{base}}/api/v1/books"
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"title\": \"Мастер и Маргарита\",\n  \"author_id\": 2,\n  \"isbn\": \"978-5-389-01686-6\",\n  \"year\": 1967,\n  \"genre\": \"classic\",\n  \"pages\": 480,\n  \"copies_total\": 3,\n  \"copies_available\": 2\n}"
+          "raw": "{\n  \"title\": \"Мастер и Маргарита\",\n  \"author_id\": 4,\n  \"isbn\": \"978-5-389-01686-6\",\n  \"year\": 1967,\n  \"genre\": \"classic\",\n  \"extra_genres\": [\n    \"fantasy\"\n  ],\n  \"pages\": 480,\n  \"copies_total\": 1\n}"
         }
       }
     },
     {
-      "name": "2. Дубликат ISBN — 409",
+      "name": "Дубликат ISBN — 409",
       "request": {
         "method": "POST",
         "header": [
@@ -143,24 +70,31 @@
           }
         ],
         "url": {
-          "raw": "{{base}}/api/v1/books",
-          "host": [
-            "{{base}}"
-          ],
-          "path": [
-            "api",
-            "v1",
-            "books"
-          ]
+          "raw": "{{base}}/api/v1/books"
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"title\": \"Мастер и Маргарита\",\n  \"author_id\": 2,\n  \"isbn\": \"978-5-389-01686-6\",\n  \"year\": 1967,\n  \"genre\": \"classic\",\n  \"pages\": 480,\n  \"copies_total\": 3,\n  \"copies_available\": 2\n}"
+          "raw": "{\n  \"title\": \"Мастер и Маргарита\",\n  \"author_id\": 4,\n  \"isbn\": \"978-5-389-01686-6\",\n  \"year\": 1967,\n  \"genre\": \"classic\",\n  \"extra_genres\": [\n    \"fantasy\"\n  ],\n  \"pages\": 480,\n  \"copies_total\": 1\n}"
         }
       }
     },
     {
-      "name": "3. Нарушение ограничений — 422",
+      "name": "Книга по id — 200",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base}}/api/v1/books/31"
+        }
+      }
+    },
+    {
+      "name": "Выдача — 201",
       "request": {
         "method": "POST",
         "header": [
@@ -170,24 +104,35 @@
           }
         ],
         "url": {
-          "raw": "{{base}}/api/v1/books",
-          "host": [
-            "{{base}}"
-          ],
-          "path": [
-            "api",
-            "v1",
-            "books"
-          ]
+          "raw": "{{base}}/api/v1/loans"
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"title\": \"Мастер и Маргарита\",\n  \"author_id\": 2,\n  \"isbn\": \"123\",\n  \"year\": 3000,\n  \"genre\": \"classic\",\n  \"pages\": 480,\n  \"copies_total\": 3,\n  \"copies_available\": 10\n}"
+          "raw": "{\n  \"book_id\": 31,\n  \"user_id\": 7,\n  \"days\": 14\n}"
         }
       }
     },
     {
-      "name": "4. Чтение книги — 200",
+      "name": "Выдача той же книги другому — 409 (нет экземпляров)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base}}/api/v1/loans"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"book_id\": 31,\n  \"user_id\": 8\n}"
+        }
+      }
+    },
+    {
+      "name": "Просроченные выдачи",
       "request": {
         "method": "GET",
         "header": [
@@ -197,45 +142,12 @@
           }
         ],
         "url": {
-          "raw": "{{base}}/api/v1/books/5",
-          "host": [
-            "{{base}}"
-          ],
-          "path": [
-            "api",
-            "v1",
-            "books",
-            "5"
-          ]
+          "raw": "{{base}}/api/v1/loans?overdue=true"
         }
       }
     },
     {
-      "name": "Чтение несуществующей — 404",
-      "request": {
-        "method": "GET",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": {
-          "raw": "{{base}}/api/v1/books/999",
-          "host": [
-            "{{base}}"
-          ],
-          "path": [
-            "api",
-            "v1",
-            "books",
-            "999"
-          ]
-        }
-      }
-    },
-    {
-      "name": "5. Частичное обновление — 200",
+      "name": "Возврат — 200",
       "request": {
         "method": "PATCH",
         "header": [
@@ -245,25 +157,35 @@
           }
         ],
         "url": {
-          "raw": "{{base}}/api/v1/books/5",
-          "host": [
-            "{{base}}"
-          ],
-          "path": [
-            "api",
-            "v1",
-            "books",
-            "5"
-          ]
+          "raw": "{{base}}/api/v1/loans/21"
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"copies_available\": 0\n}"
+          "raw": "{\n  \"returned\": true\n}"
         }
       }
     },
     {
-      "name": "6. Удаление — 204",
+      "name": "Повторный возврат — 409",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base}}/api/v1/loans/21"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"returned\": true\n}"
+        }
+      }
+    },
+    {
+      "name": "Удаление книги с историей выдач — 409",
       "request": {
         "method": "DELETE",
         "header": [
@@ -273,45 +195,12 @@
           }
         ],
         "url": {
-          "raw": "{{base}}/api/v1/books/5",
-          "host": [
-            "{{base}}"
-          ],
-          "path": [
-            "api",
-            "v1",
-            "books",
-            "5"
-          ]
+          "raw": "{{base}}/api/v1/books/31"
         }
       }
     },
     {
-      "name": "Повторное удаление — 404",
-      "request": {
-        "method": "DELETE",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": {
-          "raw": "{{base}}/api/v1/books/5",
-          "host": [
-            "{{base}}"
-          ],
-          "path": [
-            "api",
-            "v1",
-            "books",
-            "5"
-          ]
-        }
-      }
-    },
-    {
-      "name": "Список авторов — 200",
+      "name": "Книги автора",
       "request": {
         "method": "GET",
         "header": [
@@ -321,67 +210,7 @@
           }
         ],
         "url": {
-          "raw": "{{base}}/api/v1/authors",
-          "host": [
-            "{{base}}"
-          ],
-          "path": [
-            "api",
-            "v1",
-            "authors"
-          ]
-        }
-      }
-    },
-    {
-      "name": "Книги автора — 200",
-      "request": {
-        "method": "GET",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": {
-          "raw": "{{base}}/api/v1/authors/1/books",
-          "host": [
-            "{{base}}"
-          ],
-          "path": [
-            "api",
-            "v1",
-            "authors",
-            "1",
-            "books"
-          ]
-        }
-      }
-    },
-    {
-      "name": "Создание автора — 201",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": {
-          "raw": "{{base}}/api/v1/authors",
-          "host": [
-            "{{base}}"
-          ],
-          "path": [
-            "api",
-            "v1",
-            "authors"
-          ]
-        },
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"name\": \"Мухтар Ауэзов\",\n  \"country\": \"Казахстан\",\n  \"birth_year\": 1897\n}"
+          "raw": "{{base}}/api/v1/authors/1/books"
         }
       }
     },
@@ -396,16 +225,7 @@
           }
         ],
         "url": {
-          "raw": "{{base}}/api/v1/authors/1",
-          "host": [
-            "{{base}}"
-          ],
-          "path": [
-            "api",
-            "v1",
-            "authors",
-            "1"
-          ]
+          "raw": "{{base}}/api/v1/authors/1"
         }
       }
     }

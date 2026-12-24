@@ -39,16 +39,16 @@ class BookCreate(BaseModel):
     genre: Genre
     pages: Pages
     copies_total: Copies = 1
-    copies_available: Copies = 1
+    extra_genres: list[Genre] = Field(default_factory=list, max_length=4, description="Дополнительные жанры")
 
     _isbn = field_validator("isbn")(_normalize_isbn)
     _year = field_validator("year")(_check_year)
 
     @model_validator(mode="after")
-    def _available_not_more_than_total(self) -> "BookCreate":
-        """Межполевое правило: доступных экземпляров не больше, чем всего."""
-        if self.copies_available > self.copies_total:
-            raise ValueError("copies_available не может быть больше copies_total")
+    def _primary_not_in_extra(self) -> "BookCreate":
+        """Межполевое правило: основной жанр не повторяется в дополнительных."""
+        if self.genre in self.extra_genres:
+            raise ValueError("основной жанр не нужно указывать в extra_genres")
         return self
 
 
@@ -64,10 +64,14 @@ class BookUpdate(BaseModel):
     genre: Genre | None = None
     pages: Pages | None = None
     copies_total: Copies | None = None
-    copies_available: Copies | None = None
 
     _isbn = field_validator("isbn")(_normalize_isbn)
     _year = field_validator("year")(_check_year)
+
+
+class AuthorShort(BaseModel):
+    id: int
+    name: str
 
 
 class BookRead(BaseModel):
@@ -79,5 +83,7 @@ class BookRead(BaseModel):
     genre: Genre
     pages: int
     copies_total: int
-    copies_available: int
+    copies_available: int = Field(description="Свободно сейчас: всего минус невозвращённые выдачи")
     available: bool = Field(description="Есть ли свободный экземпляр")
+    genres: list[Genre] = Field(description="Все жанры книги, основной первый")
+    author: AuthorShort

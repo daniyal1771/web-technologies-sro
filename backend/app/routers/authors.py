@@ -20,11 +20,11 @@ AuthorId = Annotated[int, Path(ge=1, description="Идентификатор а�
     "", response_model=Page[AuthorRead], status_code=status.HTTP_200_OK, summary="Список авторов", responses=errors(422)
 )
 def list_authors(
-    repo: Authors,
+    svc: Authors,
     pg: Pagination,
     q: Annotated[str | None, Query(max_length=100, description="Поиск по имени")] = None,
 ) -> dict[str, object]:
-    items, total = repo.list(q, pg.offset, pg.size)
+    items, total = svc.find(q, pg.offset, pg.size)
     return {"items": items, "total": total, "page": pg.page, "size": pg.size}
 
 
@@ -35,8 +35,8 @@ def list_authors(
     summary="Автор по id",
     responses=errors(404),
 )
-def get_author(author_id: AuthorId, repo: Authors) -> dict[str, object]:
-    return repo.get(author_id)
+def get_author(author_id: AuthorId, svc: Authors) -> dict[str, object]:
+    return svc.get(author_id)
 
 
 @router.get(
@@ -47,16 +47,16 @@ def get_author(author_id: AuthorId, repo: Authors) -> dict[str, object]:
     responses=errors(404),
 )
 def author_books(author_id: AuthorId, authors: Authors, books: Books, pg: Pagination) -> dict[str, object]:
-    authors.get(author_id)  # 404, если автора нет
-    items, total = books.list(author_id=author_id, offset=pg.offset, limit=pg.size)
+    authors.ensure_exists(author_id)  # 404, если автора нет
+    items, total = books.find(author_id=author_id, offset=pg.offset, limit=pg.size)
     return {"items": items, "total": total, "page": pg.page, "size": pg.size}
 
 
 @router.post(
     "", response_model=AuthorRead, status_code=status.HTTP_201_CREATED, summary="Добавить автора", responses=errors(422)
 )
-def create_author(data: AuthorCreate, repo: Authors) -> dict[str, object]:
-    return repo.create(data)
+def create_author(data: AuthorCreate, svc: Authors) -> dict[str, object]:
+    return svc.create(data)
 
 
 @router.patch(
@@ -66,8 +66,8 @@ def create_author(data: AuthorCreate, repo: Authors) -> dict[str, object]:
     summary="Изменить переданные поля автора",
     responses=errors(404, 422),
 )
-def update_author(author_id: AuthorId, data: AuthorUpdate, repo: Authors) -> dict[str, object]:
-    return repo.update(author_id, data)
+def update_author(author_id: AuthorId, data: AuthorUpdate, svc: Authors) -> dict[str, object]:
+    return svc.update(author_id, data)
 
 
 @router.delete(
@@ -77,6 +77,6 @@ def update_author(author_id: AuthorId, data: AuthorUpdate, repo: Authors) -> dic
     summary="Удалить автора",
     responses=errors(404, 409),
 )
-def delete_author(author_id: AuthorId, repo: Authors) -> Response:
-    repo.delete(author_id)
+def delete_author(author_id: AuthorId, svc: Authors) -> Response:
+    svc.delete(author_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

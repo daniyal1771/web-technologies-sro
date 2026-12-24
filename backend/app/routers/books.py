@@ -20,7 +20,7 @@ SORT_PATTERN = r"^-?(title|year|pages|genre)(,-?(title|year|pages|genre))*$"
     "", response_model=Page[BookRead], status_code=status.HTTP_200_OK, summary="Список книг", responses=errors(422)
 )
 def list_books(
-    repo: Books,
+    svc: Books,
     pg: Pagination,
     q: Annotated[str | None, Query(max_length=100, description="Поиск по названию")] = None,
     genre: Annotated[Genre | None, Query(description="Жанр")] = None,
@@ -32,17 +32,15 @@ def list_books(
         ),
     ] = "title",
 ) -> dict[str, object]:
-    items, total = repo.list(
-        q=q, genre=genre, available_only=available_only, sort=sort, offset=pg.offset, limit=pg.size
-    )
+    items, total = svc.find(q=q, genre=genre, available_only=available_only, sort=sort, offset=pg.offset, limit=pg.size)
     return {"items": items, "total": total, "page": pg.page, "size": pg.size}
 
 
 @router.get(
     "/{book_id}", response_model=BookRead, status_code=status.HTTP_200_OK, summary="Книга по id", responses=errors(404)
 )
-def get_book(book_id: BookId, repo: Books) -> dict[str, object]:
-    return repo.get(book_id)
+def get_book(book_id: BookId, svc: Books) -> dict[str, object]:
+    return svc.get(book_id)
 
 
 @router.post(
@@ -52,8 +50,8 @@ def get_book(book_id: BookId, repo: Books) -> dict[str, object]:
     summary="Добавить книгу",
     responses=errors(409, 422),
 )
-def create_book(data: BookCreate, repo: Books) -> dict[str, object]:
-    return repo.create(data)
+def create_book(data: BookCreate, svc: Books) -> dict[str, object]:
+    return svc.create(data)
 
 
 @router.patch(
@@ -63,8 +61,8 @@ def create_book(data: BookCreate, repo: Books) -> dict[str, object]:
     summary="Изменить переданные поля книги",
     responses=errors(404, 409, 422),
 )
-def update_book(book_id: BookId, data: BookUpdate, repo: Books) -> dict[str, object]:
-    return repo.update(book_id, data)
+def update_book(book_id: BookId, data: BookUpdate, svc: Books) -> dict[str, object]:
+    return svc.update(book_id, data)
 
 
 @router.delete(
@@ -72,8 +70,8 @@ def update_book(book_id: BookId, data: BookUpdate, repo: Books) -> dict[str, obj
     status_code=status.HTTP_204_NO_CONTENT,
     response_class=Response,
     summary="Удалить книгу",
-    responses=errors(404),
+    responses=errors(404, 409),
 )
-def delete_book(book_id: BookId, repo: Books) -> Response:
-    repo.delete(book_id)
+def delete_book(book_id: BookId, svc: Books) -> Response:
+    svc.delete(book_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)  # 204 — без тела

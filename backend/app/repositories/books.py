@@ -1,19 +1,48 @@
-"""Репозиторий книг: фильтрация, сортировка, CRUD."""
+"""Репозиторий книг: только SQL. Фильтры, сортировка и пагинация выполняются в БД."""
 
-from app.core.errors import ConflictError, NotFoundError, UnprocessableError
-from app.repositories.storage import Record, Storage, now
-from app.schemas.book import BookCreate, BookUpdate
+from sqlalchemy import Select, delete, exists, func, select
+from sqlalchemy.orm import Session, selectinload
+
+from app.models import Book, BookGenre, Genre, Loan
+
+# сколько экземпляров сейчас на руках (коррелированный подзапрос)
+ACTIVE_LOANS = (
+    select(func.count(Loan.id))
+    .where(Loan.book_id == Book.id, Loan.returned_at.is_(None))
+    .correlate(Book)
+    .scalar_subquery()
+)
+PRIMARY_GENRE = (
+    select(Genre.code)
+    .join(BookGenre, BookGenre.genre_id == Genre.id)
+    .where(BookGenre.book_id == Book.id, BookGenre.is_primary)
+    .correlate(Book)
+    .scalar_subquery()
+)
+SORT_COLUMNS = {"title": Book.title, "year": Book.year, "pages": Book.pages, "genre": PRIMARY_GENRE}
 
 
 class BookRepository:
-    def __init__(self, storage: Storage) -> None:
-        self.s = storage
+    def __init__(self, db: Session) -> None:
+        self.db = db
 
     @staticmethod
-    def _read(record: Record) -> Record:
-        return {**record, "available": record["copies_available"] > 0}
+    def _filtered(
+        stmt: Select, q: str | None, genre: str | None, available_only: bool, author_id: int | None
+    ) -> Select:
+        if q:
+            stmt = stmt.where(Book.title.ilike(f"%{q}%"))
+        if genre:
+            stmt = stmt.where(
+                exists().where(BookGenre.book_id == Book.id, BookGenre.genre_id == Genre.id, Genre.code == genre)
+            )
+        if available_only:
+            stmt = stmt.where(Book.copies_total > ACTIVE_LOANS)
+        if author_id is not None:
+            stmt = stmt.where(Book.author_id == author_id)
+        return stmt
 
-    def list(
+    def find(
         self,
         *,
         q: str | None = None,
@@ -23,64 +52,58 @@ class BookRepository:
         sort: str = "title",
         offset: int = 0,
         limit: int = 20,
-    ) -> tuple[list[Record], int]:
-        rows = list(self.s.books.values())
-        if q:
-            rows = [b for b in rows if q.lower() in b["title"].lower()]
-        if genre:
-            rows = [b for b in rows if b["genre"] == genre]
-        if available_only:
-            rows = [b for b in rows if b["copies_available"] > 0]
-        if author_id is not None:
-            rows = [b for b in rows if b["author_id"] == author_id]
-        # сортировка по нескольким полям: "genre,-year" — сначала последнее поле
-        for key in reversed(sort.split(",")):
-            field = key.lstrip("-")
-            rows.sort(key=lambda b, f=field: b[f], reverse=key.startswith("-"))
-        return [self._read(b) for b in rows[offset : offset + limit]], len(rows)
+    ) -> tuple[list[tuple[Book, int]], int]:
+        total = self.db.scalar(self._filtered(select(func.count(Book.id)), q, genre, available_only, author_id)) or 0
+        order = [SORT_COLUMNS[k.lstrip("-")].desc() if k.startswith("-") else SORT_COLUMNS[k] for k in sort.split(",")]
+        stmt = (
+            self._filtered(select(Book, ACTIVE_LOANS), q, genre, available_only, author_id)
+            # жадная загрузка связей: 2 дополнительных запроса на всю страницу вместо 2 на каждую книгу
+            .options(selectinload(Book.author), selectinload(Book.genre_links).selectinload(BookGenre.genre))
+            .order_by(*order, Book.id)  # Book.id — стабильный порядок между запросами
+            .offset(offset)
+            .limit(limit)
+        )
+        rows = [(book, on_hand) for book, on_hand in self.db.execute(stmt).all()]
+        return rows, total
 
-    def get(self, book_id: int) -> Record:
-        record = self.s.books.get(book_id)
-        if record is None:
-            raise NotFoundError("Книга не найдена")
-        return self._read(record)
+    def get(self, book_id: int) -> tuple[Book, int] | None:
+        stmt = (
+            select(Book, ACTIVE_LOANS)
+            .where(Book.id == book_id)
+            .options(selectinload(Book.author), selectinload(Book.genre_links).selectinload(BookGenre.genre))
+        )
+        row = self.db.execute(stmt).first()
+        return (row[0], row[1]) if row else None
 
-    def _check_isbn(self, isbn: str, self_id: int | None = None) -> None:
-        if any(b["isbn"] == isbn and b["id"] != self_id for b in self.s.books.values()):
-            raise ConflictError("Книга с таким ISBN уже существует")
+    def get_for_update(self, book_id: int) -> Book | None:
+        """Блокирует строку книги до конца транзакции (SELECT ... FOR UPDATE)."""
+        return self.db.scalar(select(Book).where(Book.id == book_id).with_for_update())
 
-    def _check_author(self, author_id: int) -> None:
-        if author_id not in self.s.authors:
-            raise UnprocessableError("Автор с таким id не существует")
+    def isbn_taken(self, isbn: str, exclude_id: int | None = None) -> bool:
+        stmt = select(exists().where(Book.isbn == isbn, Book.id != (exclude_id or 0)))
+        return bool(self.db.scalar(stmt))
 
-    def create(self, data: BookCreate) -> Record:
-        self._check_author(data.author_id)
-        self._check_isbn(data.isbn)
-        bid = self.s.new_id("books")
-        self.s.books[bid] = {
-            "id": bid,
-            **data.model_dump(),
-            "created_at": now(),
-            "updated_at": now(),
-            "internal_note": "",
-        }
-        return self.get(bid)
+    def has_loans(self, book_id: int) -> bool:
+        return bool(self.db.scalar(select(exists().where(Loan.book_id == book_id))))
 
-    def update(self, book_id: int, data: BookUpdate) -> Record:
-        record = self.s.books.get(book_id)
-        if record is None:
-            raise NotFoundError("Книга не найдена")
-        changes = data.model_dump(exclude_unset=True)  # только переданные поля
-        if "author_id" in changes:
-            self._check_author(changes["author_id"])
-        if "isbn" in changes:
-            self._check_isbn(changes["isbn"], book_id)
-        merged = {**record, **changes}
-        if merged["copies_available"] > merged["copies_total"]:
-            raise UnprocessableError("copies_available не может быть больше copies_total")
-        self.s.books[book_id] = {**merged, "updated_at": now()}
-        return self.get(book_id)
+    def genre_ids(self, codes: list[str]) -> dict[str, int]:
+        rows = self.db.execute(select(Genre.code, Genre.id).where(Genre.code.in_(codes))).all()
+        return {code: gid for code, gid in rows}
 
-    def delete(self, book_id: int) -> None:
-        if self.s.books.pop(book_id, None) is None:
-            raise NotFoundError("Книга не найдена")
+    def add(self, book: Book) -> None:
+        self.db.add(book)
+        self.db.flush()
+
+    def set_primary_genre(self, book: Book, genre_id: int) -> None:
+        self.db.execute(delete(BookGenre).where(BookGenre.book_id == book.id, BookGenre.is_primary))
+        self.db.execute(delete(BookGenre).where(BookGenre.book_id == book.id, BookGenre.genre_id == genre_id))
+        self.db.add(BookGenre(book_id=book.id, genre_id=genre_id, is_primary=True))
+        self.db.flush()
+
+    def active_loans(self, book_id: int) -> int:
+        stmt = select(func.count(Loan.id)).where(Loan.book_id == book_id, Loan.returned_at.is_(None))
+        return self.db.scalar(stmt) or 0
+
+    def delete(self, book: Book) -> None:
+        self.db.delete(book)
+        self.db.flush()
