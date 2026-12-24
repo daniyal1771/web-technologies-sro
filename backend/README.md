@@ -1,63 +1,50 @@
-# BookNest API (ЛР 7)
+# BookNest API (ЛР 8): PostgreSQL + SQLAlchemy + Alembic
 
-REST API электронной библиотеки на FastAPI: книги и авторы, полный CRUD, фильтры и пагинация.
-Данные хранятся в памяти и сбрасываются при перезапуске (подключение к БД — в ЛР 8).
+API из ЛР 7 теперь хранит данные в PostgreSQL. Схема создаётся только миграциями Alembic.
 
-## Запуск
+## Запуск с нуля
 
-Нужен Python 3.11 или новее.
+Нужны Python 3.11+ и PostgreSQL 14+.
 
 ```bash
 cd backend
 python -m venv .venv
-# Windows:
-.venv\Scripts\activate
-# Linux / macOS:
-source .venv/bin/activate
-
+.venv\Scripts\activate            # Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
-uvicorn app.main:app --reload
+copy .env.example .env            # Linux/macOS: cp .env.example .env — и укажите пароль
+
+createdb -U postgres booknest_orm  # пустая база
+alembic upgrade head               # схема: ревизии 0001 и 0002
+python -m scripts.seed             # тестовые данные из db/seed.sql
+uvicorn app.main:app --reload      # http://127.0.0.1:8000/docs
 ```
 
-* Swagger UI: http://127.0.0.1:8000/docs
-* Проверка работы: http://127.0.0.1:8000/health
+Откат последней миграции: `alembic downgrade -1`, вернуть: `alembic upgrade head`.
 
 ## Проверка
 
 ```bash
-ruff check .        # линтер — без замечаний
-pytest -q           # все ветки: 200, 201, 204, 404, 409, 422
-python -c "import json; from app.main import app; json.dump(app.openapi(), open('openapi.json','w'), ensure_ascii=False, indent=2)"
+ruff check .
+pytest -q                      # создаёт отдельную базу booknest_test
+python -m scripts.n_plus_one   # SQL-запросы до и после устранения N+1
 ```
 
-## Структура
+## Слои
 
 ```
-app/
-  main.py            сборка приложения (меньше 60 строк)
-  config.py          настройки
-  schemas/           Pydantic-схемы: Create / Update / Read, конверт Page, ErrorOut
-  routers/           books.py, authors.py, health.py
-  repositories/      хранилище в памяти и репозитории
-  core/              зависимости, пагинация, middleware логирования, обработчики ошибок
-tests/               тесты всех кодов ответа
-openapi.json         экспортированная спецификация
-booknest-api.postman_collection.json   коллекция запросов
+routers/       HTTP: параметры, коды ответов, response_model
+services/      правила предметной области (дубликат ISBN, нет свободных экземпляров, транзакция выдачи)
+repositories/  только SQL-запросы через SQLAlchemy
+models/        модели таблиц (совпадают со схемой db/schema.sql)
+db/            engine и сессия (get_db — одна сессия на запрос, expire_on_commit=False)
+alembic/       миграции: 0001 — таблицы и ограничения, 0002 — индексы
 ```
 
-## Эндпоинты
+## Что изменилось в контракте по сравнению с ЛР 7
 
-| Метод | Путь | Коды |
-|---|---|---|
-| GET | /health | 200 |
-| GET | /api/v1/books?q&genre&available_only&page&size&sort | 200, 422 |
-| GET | /api/v1/books/{id} | 200, 404 |
-| POST | /api/v1/books | 201, 409, 422 |
-| PATCH | /api/v1/books/{id} | 200, 404, 409, 422 |
-| DELETE | /api/v1/books/{id} | 204, 404 |
-| GET | /api/v1/authors?q&page&size | 200, 422 |
-| GET | /api/v1/authors/{id} | 200, 404 |
-| GET | /api/v1/authors/{id}/books | 200, 404 |
-| POST | /api/v1/authors | 201, 422 |
-| PATCH | /api/v1/authors/{id} | 200, 404, 422 |
-| DELETE | /api/v1/authors/{id} | 204, 404, 409 |
+* `copies_available` теперь вычисляется: `copies_total` минус невозвращённые выдачи.
+  Поэтому его нельзя передать в POST/PATCH — только прочитать.
+* В ответе книги добавлены поля `genres` (все жанры, связь M:N) и `author` (`{id, name}`),
+  в POST можно передать `extra_genres`. Остальные поля, пути и коды не изменились.
+* Новые эндпоинты выдач: `GET /api/v1/loans`, `POST /api/v1/loans` (201 / 404 / 409), `PATCH /api/v1/loans/{id}`.
+* `DELETE /api/v1/books/{id}` возвращает 409, если у книги есть история выдач.

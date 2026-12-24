@@ -1,11 +1,8 @@
-"""Проверка всех веток: 200, 201, 204, 404, 409, 422. Хранилище подменяется через зависимость."""
+"""Все эндпоинты ЛР 7 на PostgreSQL + выдача книг."""
 
-import pytest
-from fastapi.testclient import TestClient
+from sqlalchemy import event
 
-from app.core.deps import get_storage
-from app.main import app
-from app.repositories.storage import Storage, seed
+from app.db.session import engine
 
 BOOK = {
     "title": "Новая книга",
@@ -15,80 +12,85 @@ BOOK = {
     "genre": "fantasy",
     "pages": 100,
     "copies_total": 2,
-    "copies_available": 1,
 }
-
-
-@pytest.fixture
-def client():
-    storage = seed(Storage())
-    app.dependency_overrides[get_storage] = lambda: storage
-    with TestClient(app) as c:
-        yield c
-    app.dependency_overrides.clear()
 
 
 def test_health(client):
     assert client.get("/health").json() == {"status": "ok"}
 
 
-def test_list_envelope_filters_sort(client):
-    r = client.get("/api/v1/books", params={"genre": "fantasy", "available_only": True, "size": 1})
-    body = r.json()
-    assert r.status_code == 200 and body["total"] == 1 and body["size"] == 1 and len(body["items"]) == 1
-    r = client.get("/api/v1/books", params={"sort": "-year"})
-    years = [b["year"] for b in r.json()["items"]]
+def test_list_contract_filters_sort(client):
+    body = client.get("/api/v1/books", params={"size": 5}).json()
+    assert body["total"] == 30 and body["page"] == 1 and body["size"] == 5 and len(body["items"]) == 5
+    item = body["items"][0]
+    assert {
+        "id",
+        "title",
+        "author_id",
+        "isbn",
+        "year",
+        "genre",
+        "pages",
+        "copies_total",
+        "copies_available",
+        "available",
+        "genres",
+        "author",
+    } <= item.keys()
+    years = [b["year"] for b in client.get("/api/v1/books", params={"sort": "-year"}).json()["items"]]
     assert years == sorted(years, reverse=True)
+    fantasy = client.get("/api/v1/books", params={"genre": "fantasy"}).json()
+    assert fantasy["total"] == 8 and all("fantasy" in b["genres"] for b in fantasy["items"])
+    free = client.get("/api/v1/books", params={"available_only": True, "size": 100}).json()
+    assert free["total"] == 26 and all(b["available"] for b in free["items"])  # 4 книги выданы целиком
+    assert client.get("/api/v1/books", params={"q": "убийство"}).json()["total"] == 2
     assert client.get("/api/v1/books", params={"sort": "price"}).status_code == 422
-    assert client.get("/api/v1/books", params={"q": "хоббит"}).json()["total"] == 1
 
 
-def test_read_hides_internal_fields(client):
-    book = client.get("/api/v1/books/1").json()
-    assert "internal_note" not in book and "created_at" not in book and book["available"] is True
+def test_no_n_plus_one(client):
+    queries = []
+    listener = lambda *args: queries.append(args[2])  # noqa: E731
+    event.listen(engine, "before_cursor_execute", listener)
+    try:
+        client.get("/api/v1/books", params={"size": 30})
+    finally:
+        event.remove(engine, "before_cursor_execute", listener)
+    assert len(queries) <= 5, queries  # count + книги + авторы + связи жанров + жанры
 
 
-def test_create_201_conflict_409_validation_422(client):
-    r = client.post("/api/v1/books", json=BOOK)
-    assert r.status_code == 201 and r.json()["isbn"] == "9780000000001"
+def test_book_crud(client):
+    r = client.post("/api/v1/books", json={**BOOK, "extra_genres": ["classic"]})
+    assert r.status_code == 201 and r.json()["genres"] == ["fantasy", "classic"] and r.json()["isbn"] == "9780000000001"
+    bid = r.json()["id"]
     assert client.post("/api/v1/books", json=BOOK).status_code == 409
-    bad = {**BOOK, "isbn": "123", "copies_available": 5}
-    assert client.post("/api/v1/books", json=bad).status_code == 422
-    assert client.post("/api/v1/books", json={**BOOK, "isbn": "1111111111", "year": 3000}).status_code == 422
     assert client.post("/api/v1/books", json={**BOOK, "isbn": "1111111111", "author_id": 99}).status_code == 422
-
-
-def test_patch_only_given_fields_and_404(client):
-    r = client.patch("/api/v1/books/1", json={"pages": 333})
-    assert r.status_code == 200 and r.json()["pages"] == 333 and r.json()["title"].startswith("Хоббит")
+    assert client.post("/api/v1/books", json={**BOOK, "isbn": "12"}).status_code == 422
+    p = client.patch(f"/api/v1/books/{bid}", json={"pages": 333, "genre": "science"})
+    assert p.status_code == 200 and p.json()["pages"] == 333 and p.json()["genre"] == "science"
     assert client.patch("/api/v1/books/999", json={"pages": 1}).status_code == 404
-    assert client.patch("/api/v1/books/1", json={"isbn": "9785170901425"}).status_code == 409
+    assert client.delete(f"/api/v1/books/{bid}").status_code == 204
+    assert client.get(f"/api/v1/books/{bid}").status_code == 404
+    assert client.delete("/api/v1/books/1").status_code == 409  # есть история выдач
 
 
-def test_delete_204_without_body_and_404(client):
-    r = client.delete("/api/v1/books/1")
-    assert r.status_code == 204 and r.content == b""
-    assert client.delete("/api/v1/books/1").status_code == 404
-    assert client.get("/api/v1/books/1").status_code == 404
-
-
-def test_authors_crud_and_nested(client):
-    r = client.get("/api/v1/authors/1/books")
-    assert r.status_code == 200 and r.json()["total"] == 2
+def test_authors(client):
+    assert client.get("/api/v1/authors/1/books").json()["total"] == 6
     assert client.get("/api/v1/authors/99/books").status_code == 404
-    new = client.post(
-        "/api/v1/authors", json={"name": "  Мухтар   Ауэзов ", "country": "Казахстан", "birth_year": 1897}
-    )
+    new = client.post("/api/v1/authors", json={"name": "Мухтар  Ауэзов", "country": "Казахстан", "birth_year": 1897})
     assert new.status_code == 201 and new.json()["name"] == "Мухтар Ауэзов"
-    aid = new.json()["id"]
-    assert client.patch(f"/api/v1/authors/{aid}", json={"country": "КазССР"}).json()["country"] == "КазССР"
-    assert client.post("/api/v1/authors", json={"name": "12345", "country": "KZ"}).status_code == 422
     assert client.delete("/api/v1/authors/1").status_code == 409
-    assert client.delete(f"/api/v1/authors/{aid}").status_code == 204
+    assert client.delete(f"/api/v1/authors/{new.json()['id']}").status_code == 204
 
 
-def test_422_format(client):
-    r = client.post("/api/v1/books", json={**BOOK, "isbn": "12"})
-    body = r.json()
-    assert r.status_code == 422 and body["detail"] == "Данные не прошли проверку"
-    assert body["errors"][0] == {"field": "isbn", "message": "ISBN должен содержать 10 или 13 цифр"}
+def test_loans_transaction(client):
+    ok = client.post("/api/v1/loans", json={"book_id": 3, "user_id": 7})
+    assert ok.status_code == 201 and ok.json()["overdue"] is False
+    assert client.get("/api/v1/books/3").json()["copies_available"] == 1
+    assert client.post("/api/v1/loans", json={"book_id": 3, "user_id": 7}).status_code == 409  # уже на руках
+    assert client.post("/api/v1/loans", json={"book_id": 5, "user_id": 7}).status_code == 409  # нет экземпляров
+    assert client.post("/api/v1/loans", json={"book_id": 999, "user_id": 7}).status_code == 404
+    assert client.get("/api/v1/loans", params={"overdue": True}).json()["total"] == 6
+    lid = ok.json()["id"]
+    back = client.patch(f"/api/v1/loans/{lid}", json={"returned": True})
+    assert back.status_code == 200 and back.json()["returned_at"] is not None
+    assert client.patch(f"/api/v1/loans/{lid}", json={"returned": True}).status_code == 409

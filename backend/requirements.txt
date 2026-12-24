@@ -1,7 +1,11 @@
 fastapi==0.168.4
 starlette==1.7.0
 pydantic==2.13.5
+pydantic-settings==2.16.4
 uvicorn==0.54.0
+sqlalchemy==2.1.10
+alembic==1.20.1
+psycopg[binary]==3.3.11
 # для проверки
 ruff==0.17.8
 pytest==9.1.1
