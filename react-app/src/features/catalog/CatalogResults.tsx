@@ -16,11 +16,10 @@ interface CatalogResultsProps {
   onPage: (page: number) => void;
   onRetry: () => void;
   onToggleWish: (book: Book) => void;
-  onOpen: (id: string) => void;
 }
 
 /** Показывает ровно одно состояние: ожидание запроса, загрузка, ошибка, пусто, успех. */
-export function CatalogResults({ state, visible, page, isInWishlist, onPage, onRetry, onToggleWish, onOpen }: CatalogResultsProps) {
+export function CatalogResults({ state, visible, page, isInWishlist, onPage, onRetry, onToggleWish }: CatalogResultsProps) {
   switch (state.status) {
     case 'idle':
       return <EmptyState title="Начните поиск" hint={`Введите название книги или имя автора — не меньше ${MIN_QUERY} символов.`} />;
@@ -39,7 +38,7 @@ export function CatalogResults({ state, visible, page, isInWishlist, onPage, onR
           </h2>
           {visible.length === 0
             ? <EmptyState title="На этой странице нет книг с обложкой" hint="Снимите галочку «Только с обложкой» или перейдите на другую страницу." />
-            : <BookList books={visible} isInWishlist={isInWishlist} onToggleWish={onToggleWish} onOpen={onOpen} />}
+            : <BookList books={visible} isInWishlist={isInWishlist} onToggleWish={onToggleWish} />}
           <Pagination page={page} pages={pageCount(state.data.total, PAGE_SIZE)} onChange={onPage} />
         </>
       );

@@ -1,24 +1,27 @@
 // Базовый HTTP-клиент. Это единственное место, где формируются запросы:
 // базовые адреса, общие заголовки и разбор ошибок.
 import { ApiError, NetworkError, type FieldErrors } from './errors';
+import { mockServer } from './mockServer';
 
 const BAD_API = new URLSearchParams(window.location.search).has('badapi');
 
 const BASE: Record<Target, string> = {
   openlibrary: BAD_API ? 'https://openlibrary.org/no-such-api' : 'https://openlibrary.org',
+  local: 'https://booknest.local/api', // сервер-заглушка (api/mockServer.ts)
 };
 
 /**
  * Заголовки запросов — новый заголовок добавляется только здесь.
  * Open Library разрешает только простые заголовки (иначе браузер блокирует запрос по CORS),
- * поэтому заголовки задаются отдельно для каждого сервера.
+ * поэтому свой заголовок X-Client отправляется только на наш сервер.
  */
 const COMMON_HEADERS: Record<string, string> = { Accept: 'application/json' };
 const TARGET_HEADERS: Record<Target, Record<string, string>> = {
-  openlibrary: {}, // сюда можно добавить заголовок только для Open Library
+  openlibrary: {},
+  local: { 'X-Client': 'BookNest/6.0' },
 };
 
-export type Target = 'openlibrary';
+export type Target = 'openlibrary' | 'local';
 
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT';
@@ -48,7 +51,7 @@ export async function request<T>(target: Target, path: string, options: RequestO
 
   let response: Response;
   try {
-    response = await fetch(req);
+    response = target === 'local' ? await mockServer(req) : await fetch(req);
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error;
     throw new NetworkError('Не удалось связаться с сервером');

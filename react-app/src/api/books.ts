@@ -60,5 +60,6 @@ export async function getBook(id: string, signal?: AbortSignal): Promise<BookDet
     subjects: (work.subjects ?? []).slice(0, 8),
     description: (typeof desc === 'string' ? desc : desc?.value) ?? 'Описание отсутствует.',
     cover: coverUrl(work.covers?.[0], 'L'),
+    own: false,
   };
 }

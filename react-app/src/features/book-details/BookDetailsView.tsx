@@ -1,15 +1,15 @@
 import type { BookDetails } from '../../api/types';
 import { Badge } from '../../shared/ui/Badge';
 import { Button } from '../../shared/ui/Button';
+import { ButtonLink } from '../../shared/ui/ButtonLink';
 
 interface BookDetailsViewProps {
   book: BookDetails;
   inWishlist: boolean;
   onToggleWish: () => void;
-  onBack: () => void;
 }
 
-export function BookDetailsView({ book, inWishlist, onToggleWish, onBack }: BookDetailsViewProps) {
+export function BookDetailsView({ book, inWishlist, onToggleWish }: BookDetailsViewProps) {
   return (
     <article className="book">
       {book.cover && <img className="book__cover-img" src={book.cover} alt={`Обложка книги «${book.title}»`} />}
@@ -23,7 +23,8 @@ export function BookDetailsView({ book, inWishlist, onToggleWish, onBack }: Book
           <Button variant={inWishlist ? 'active' : 'wish'} pressed={inWishlist} onClick={onToggleWish}>
             {inWishlist ? '✓ В моём списке' : '♡ Хочу прочитать'}
           </Button>
-          <Button variant="secondary" onClick={onBack}>← Вернуться в каталог</Button>
+          {book.own && <ButtonLink to={`/books/${book.id}/edit`}>Редактировать</ButtonLink>}
+          <ButtonLink to="/books" variant="secondary">← Вернуться в каталог</ButtonLink>
         </div>
       </div>
     </article>
