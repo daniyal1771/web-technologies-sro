@@ -1,30 +1,42 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { AuthContext, type User } from './AuthContext';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { fetchMe, login as apiLogin, register as apiRegister, type User } from '../api/auth';
+import { setUnauthorizedHandler } from '../api/client';
+import { isAbort } from '../api/errors';
+import { tokenStore } from '../api/tokens';
+import { AuthContext } from './AuthContext';
 
-const KEY = 'booknest:user';
-
-function loadUser(): User | null {
-  try {
-    const name = localStorage.getItem(KEY);
-    return name ? { name } : null;
-  } catch {
-    return null;
-  }
-}
-
-/** Заглушка входа: имя сохраняется в localStorage, пароль не проверяется. */
+/** Вход через backend: токены в tokenStore, текущий пользователь — из GET /auth/me. */
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(loadUser);
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(() => tokenStore.access() !== null);
 
-  const login = useCallback((name: string) => {
-    try { localStorage.setItem(KEY, name); } catch { /* недоступно */ }
-    setUser({ name });
-  }, []);
   const logout = useCallback(() => {
-    try { localStorage.removeItem(KEY); } catch { /* недоступно */ }
+    tokenStore.clear();
     setUser(null);
   }, []);
 
-  const value = useMemo(() => ({ user, login, logout }), [user, login, logout]);
+  useEffect(() => {
+    // 401 после неудачного обновления токена — выходим; RequireAuth переведёт на /login
+    setUnauthorizedHandler(logout);
+    if (!tokenStore.access()) return;
+    const controller = new AbortController();
+    fetchMe(controller.signal)
+      .then(setUser)
+      .catch((error: unknown) => { if (!isAbort(error)) logout(); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [logout]);
+
+  const login = useCallback(async (email: string, password: string) => {
+    tokenStore.save(await apiLogin(email, password));
+    setUser(await fetchMe());
+  }, []);
+
+  const register = useCallback(async (email: string, password: string, fullName: string) => {
+    await apiRegister(email, password, fullName);
+    await login(email, password);
+  }, [login]);
+
+  const value = useMemo(() => ({ user, loading, login, register, logout }), [user, loading, login, register, logout]);
   return <AuthContext value={value}>{children}</AuthContext>;
 }

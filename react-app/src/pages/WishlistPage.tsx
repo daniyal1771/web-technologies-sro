@@ -8,8 +8,8 @@ export function WishlistPage() {
   const { items, remove } = useWishlist();
   return (
     <>
-      <h1 className="main__title">Мой список</h1>
-      <p className="main__lead">Вы вошли как {user?.name}.</p>
+      <h1 className="main__title">Хочу прочитать</h1>
+      <p className="main__lead">Вы вошли как {user?.full_name ?? user?.email}.</p>
       <WishList items={items} onRemove={remove} />
     </>
   );

@@ -6,6 +6,10 @@ uvicorn==0.54.0
 sqlalchemy==2.1.10
 alembic==1.20.1
 psycopg[binary]==3.3.11
+pyjwt==2.15.0
+passlib[bcrypt]==1.7.4
+bcrypt==4.0.1
+python-multipart==0.0.32
 # для проверки
 ruff==0.17.8
 pytest==9.1.1

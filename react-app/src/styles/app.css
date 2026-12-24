@@ -31,3 +31,8 @@
   border-radius: var(--radius-sm); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); font-weight: var(--font-weight-bold); }
 .button:disabled { opacity: 0.6; cursor: not-allowed; }
 .my-books { margin: var(--space-6) 0; }
+
+/* ЛР 9 */
+.library__item { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
+.notice--ok { background: var(--color-success-bg); color: var(--color-success); border: 1px solid var(--color-success);
+  border-radius: var(--radius-sm); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); font-weight: var(--font-weight-bold); }

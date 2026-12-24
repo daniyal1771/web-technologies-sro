@@ -1,16 +1,16 @@
 import { createContext, useContext } from 'react';
-
-export interface User {
-  name: string;
-}
+import type { User } from '../api/auth';
 
 export interface AuthValue {
   user: User | null;
-  login: (name: string) => void;
+  /** true, пока при запуске проверяется сохранённый токен */
+  loading: boolean;
+  login: (email: string, password: string) => Promise<void>;
+  register: (email: string, password: string, fullName: string) => Promise<void>;
   logout: () => void;
 }
 
-/** Context только для «текущего пользователя». Пока заглушка: реальная авторизация — в ЛР 9. */
+/** Context только для «текущего пользователя». */
 export const AuthContext = createContext<AuthValue | null>(null);
 
 export function useAuth(): AuthValue {

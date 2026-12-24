@@ -2,14 +2,18 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Path, Query, Response, status
+from fastapi import APIRouter, Depends, Path, Query, Response, status
 
+from app.core.auth import require_role
 from app.core.deps import Authors, Books
 from app.core.docs import errors
 from app.core.pagination import Pagination
 from app.schemas.author import AuthorCreate, AuthorRead, AuthorUpdate
 from app.schemas.book import BookRead
 from app.schemas.common import Page
+
+# изменять каталог может только библиотекарь: 401 без токена, 403 для читателя
+LIBRARIAN_ONLY = [Depends(require_role("librarian"))]
 
 router = APIRouter(prefix="/authors", tags=["authors"])
 
@@ -53,7 +57,12 @@ def author_books(author_id: AuthorId, authors: Authors, books: Books, pg: Pagina
 
 
 @router.post(
-    "", response_model=AuthorRead, status_code=status.HTTP_201_CREATED, summary="Добавить автора", responses=errors(422)
+    "",
+    response_model=AuthorRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=LIBRARIAN_ONLY,
+    summary="Добавить автора",
+    responses=errors(401, 403, 422),
 )
 def create_author(data: AuthorCreate, svc: Authors) -> dict[str, object]:
     return svc.create(data)
@@ -63,8 +72,9 @@ def create_author(data: AuthorCreate, svc: Authors) -> dict[str, object]:
     "/{author_id}",
     response_model=AuthorRead,
     status_code=status.HTTP_200_OK,
+    dependencies=LIBRARIAN_ONLY,
     summary="Изменить переданные поля автора",
-    responses=errors(404, 422),
+    responses=errors(401, 403, 404, 422),
 )
 def update_author(author_id: AuthorId, data: AuthorUpdate, svc: Authors) -> dict[str, object]:
     return svc.update(author_id, data)
@@ -74,8 +84,9 @@ def update_author(author_id: AuthorId, data: AuthorUpdate, svc: Authors) -> dict
     "/{author_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     response_class=Response,
+    dependencies=LIBRARIAN_ONLY,
     summary="Удалить автора",
-    responses=errors(404, 409),
+    responses=errors(401, 403, 404, 409),
 )
 def delete_author(author_id: AuthorId, svc: Authors) -> Response:
     svc.delete(author_id)

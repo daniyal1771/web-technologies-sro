@@ -23,7 +23,6 @@ export function BookDetailsView({ book, inWishlist, onToggleWish }: BookDetailsV
           <Button variant={inWishlist ? 'active' : 'wish'} pressed={inWishlist} onClick={onToggleWish}>
             {inWishlist ? '✓ В моём списке' : '♡ Хочу прочитать'}
           </Button>
-          {book.own && <ButtonLink to={`/books/${book.id}/edit`}>Редактировать</ButtonLink>}
           <ButtonLink to="/books" variant="secondary">← Вернуться в каталог</ButtonLink>
         </div>
       </div>

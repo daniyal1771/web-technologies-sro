@@ -9,8 +9,10 @@ from pydantic import BaseModel, ConfigDict, Field
 class LoanCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    book_id: int = Field(ge=1, examples=[5])
-    user_id: int = Field(ge=1, examples=[7])
+    book_id: int = Field(ge=1, examples=[3])
+    user_id: int | None = Field(
+        default=None, ge=1, description="Только для библиотекаря; читатель всегда берёт книгу на себя"
+    )
     days: int = Field(default=14, ge=1, le=60, description="На сколько дней выдаётся книга")
 
 

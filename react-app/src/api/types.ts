@@ -25,21 +25,3 @@ export interface SearchResult {
   total: number;
   books: Book[];
 }
-
-export const GENRES = ['fantasy', 'classic', 'science', 'detective', 'other'] as const;
-export type Genre = (typeof GENRES)[number];
-
-/** Книга, добавленная пользователем (хранится на сервере-заглушке). */
-export interface MyBook {
-  id: string;
-  title: string;
-  author: string;
-  isbn: string;
-  year: number;
-  pages: number;
-  pagesRead: number;
-  genre: Genre;
-  description: string;
-}
-
-export type MyBookInput = Omit<MyBook, 'id'>;
