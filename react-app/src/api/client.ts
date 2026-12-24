@@ -10,10 +10,15 @@ const BASE: Record<Target, string> = {
   local: 'https://booknest.local/api', // сервер-заглушка (api/mockServer.ts)
 };
 
-/** Общие заголовки для всех запросов — новый заголовок добавляется только здесь. */
-const HEADERS: Record<string, string> = {
-  Accept: 'application/json',
-  'X-Client': 'BookNest/6.0',
+/**
+ * Заголовки запросов — новый заголовок добавляется только здесь.
+ * Open Library разрешает только простые заголовки (иначе браузер блокирует запрос по CORS),
+ * поэтому свой заголовок X-Client отправляется только на наш сервер.
+ */
+const COMMON_HEADERS: Record<string, string> = { Accept: 'application/json' };
+const TARGET_HEADERS: Record<Target, Record<string, string>> = {
+  openlibrary: {},
+  local: { 'X-Client': 'BookNest/6.0' },
 };
 
 export type Target = 'openlibrary' | 'local';
@@ -34,7 +39,7 @@ interface ErrorBody {
 export async function request<T>(target: Target, path: string, options: RequestOptions = {}): Promise<T> {
   const url = new URL(BASE[target] + path);
   url.search = new URLSearchParams(options.params ?? {}).toString();
-  const headers: Record<string, string> = { ...HEADERS };
+  const headers: Record<string, string> = { ...COMMON_HEADERS, ...TARGET_HEADERS[target] };
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
 
   const req = new Request(url, {
