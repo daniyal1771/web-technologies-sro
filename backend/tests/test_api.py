@@ -58,39 +58,52 @@ def test_no_n_plus_one(client):
     assert len(queries) <= 5, queries  # count + книги + авторы + связи жанров + жанры
 
 
-def test_book_crud(client):
-    r = client.post("/api/v1/books", json={**BOOK, "extra_genres": ["classic"]})
+def test_book_crud(client, librarian):
+    r = client.post("/api/v1/books", json={**BOOK, "extra_genres": ["classic"]}, headers=librarian)
     assert r.status_code == 201 and r.json()["genres"] == ["fantasy", "classic"] and r.json()["isbn"] == "9780000000001"
     bid = r.json()["id"]
-    assert client.post("/api/v1/books", json=BOOK).status_code == 409
-    assert client.post("/api/v1/books", json={**BOOK, "isbn": "1111111111", "author_id": 99}).status_code == 422
-    assert client.post("/api/v1/books", json={**BOOK, "isbn": "12"}).status_code == 422
-    p = client.patch(f"/api/v1/books/{bid}", json={"pages": 333, "genre": "science"})
+    assert client.post("/api/v1/books", json=BOOK, headers=librarian).status_code == 409
+    assert (
+        client.post(
+            "/api/v1/books", json={**BOOK, "isbn": "1111111111", "author_id": 99}, headers=librarian
+        ).status_code
+        == 422
+    )
+    assert client.post("/api/v1/books", json={**BOOK, "isbn": "12"}, headers=librarian).status_code == 422
+    p = client.patch(f"/api/v1/books/{bid}", json={"pages": 333, "genre": "science"}, headers=librarian)
     assert p.status_code == 200 and p.json()["pages"] == 333 and p.json()["genre"] == "science"
-    assert client.patch("/api/v1/books/999", json={"pages": 1}).status_code == 404
-    assert client.delete(f"/api/v1/books/{bid}").status_code == 204
+    assert client.patch("/api/v1/books/999", json={"pages": 1}, headers=librarian).status_code == 404
+    assert client.delete(f"/api/v1/books/{bid}", headers=librarian).status_code == 204
     assert client.get(f"/api/v1/books/{bid}").status_code == 404
-    assert client.delete("/api/v1/books/1").status_code == 409  # есть история выдач
+    assert client.delete("/api/v1/books/1", headers=librarian).status_code == 409  # есть история выдач
 
 
-def test_authors(client):
+def test_authors(client, librarian):
     assert client.get("/api/v1/authors/1/books").json()["total"] == 6
     assert client.get("/api/v1/authors/99/books").status_code == 404
-    new = client.post("/api/v1/authors", json={"name": "Мухтар  Ауэзов", "country": "Казахстан", "birth_year": 1897})
+    new = client.post(
+        "/api/v1/authors",
+        json={"name": "Мухтар  Ауэзов", "country": "Казахстан", "birth_year": 1897},
+        headers=librarian,
+    )
     assert new.status_code == 201 and new.json()["name"] == "Мухтар Ауэзов"
-    assert client.delete("/api/v1/authors/1").status_code == 409
-    assert client.delete(f"/api/v1/authors/{new.json()['id']}").status_code == 204
+    assert client.delete("/api/v1/authors/1", headers=librarian).status_code == 409
+    assert client.delete(f"/api/v1/authors/{new.json()['id']}", headers=librarian).status_code == 204
 
 
-def test_loans_transaction(client):
-    ok = client.post("/api/v1/loans", json={"book_id": 3, "user_id": 7})
+def test_loans_transaction(client, librarian):
+    ok = client.post("/api/v1/loans", json={"book_id": 3, "user_id": 7}, headers=librarian)
     assert ok.status_code == 201 and ok.json()["overdue"] is False
     assert client.get("/api/v1/books/3").json()["copies_available"] == 1
-    assert client.post("/api/v1/loans", json={"book_id": 3, "user_id": 7}).status_code == 409  # уже на руках
-    assert client.post("/api/v1/loans", json={"book_id": 5, "user_id": 7}).status_code == 409  # нет экземпляров
-    assert client.post("/api/v1/loans", json={"book_id": 999, "user_id": 7}).status_code == 404
-    assert client.get("/api/v1/loans", params={"overdue": True}).json()["total"] == 6
+    assert (
+        client.post("/api/v1/loans", json={"book_id": 3, "user_id": 7}, headers=librarian).status_code == 409
+    )  # уже на руках
+    assert (
+        client.post("/api/v1/loans", json={"book_id": 5, "user_id": 7}, headers=librarian).status_code == 409
+    )  # нет экземпляров
+    assert client.post("/api/v1/loans", json={"book_id": 999, "user_id": 7}, headers=librarian).status_code == 404
+    assert client.get("/api/v1/loans", params={"overdue": True}, headers=librarian).json()["total"] == 6
     lid = ok.json()["id"]
-    back = client.patch(f"/api/v1/loans/{lid}", json={"returned": True})
+    back = client.patch(f"/api/v1/loans/{lid}", json={"returned": True}, headers=librarian)
     assert back.status_code == 200 and back.json()["returned_at"] is not None
-    assert client.patch(f"/api/v1/loans/{lid}", json={"returned": True}).status_code == 409
+    assert client.patch(f"/api/v1/loans/{lid}", json={"returned": True}, headers=librarian).status_code == 409
