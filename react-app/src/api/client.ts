@@ -8,10 +8,14 @@ const BASE: Record<Target, string> = {
   openlibrary: BAD_API ? 'https://openlibrary.org/no-such-api' : 'https://openlibrary.org',
 };
 
-/** Общие заголовки для всех запросов — новый заголовок добавляется только здесь. */
-const HEADERS: Record<string, string> = {
-  Accept: 'application/json',
-  'X-Client': 'BookNest/6.0',
+/**
+ * Заголовки запросов — новый заголовок добавляется только здесь.
+ * Open Library разрешает только простые заголовки (иначе браузер блокирует запрос по CORS),
+ * поэтому заголовки задаются отдельно для каждого сервера.
+ */
+const COMMON_HEADERS: Record<string, string> = { Accept: 'application/json' };
+const TARGET_HEADERS: Record<Target, Record<string, string>> = {
+  openlibrary: {}, // сюда можно добавить заголовок только для Open Library
 };
 
 export type Target = 'openlibrary';
@@ -32,7 +36,7 @@ interface ErrorBody {
 export async function request<T>(target: Target, path: string, options: RequestOptions = {}): Promise<T> {
   const url = new URL(BASE[target] + path);
   url.search = new URLSearchParams(options.params ?? {}).toString();
-  const headers: Record<string, string> = { ...HEADERS };
+  const headers: Record<string, string> = { ...COMMON_HEADERS, ...TARGET_HEADERS[target] };
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
 
   const req = new Request(url, {
