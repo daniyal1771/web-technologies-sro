@@ -7,7 +7,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     app_name: str = "BookNest API"
-    version: str = "3.0.0"
+    version: str = "4.0.0"
     api_prefix: str = "/api/v1"
     default_page_size: int = 20
     max_page_size: int = 100
@@ -20,8 +20,13 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_minutes: int = 30
     refresh_token_days: int = 7
-    # CORS: явный список разрешённых источников через запятую
-    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    # CORS: явный список разрешённых источников через запятую. В разработке клиент ходит через
+    # dev-proxy Vite (тот же источник), поэтому по умолчанию список пуст — ни одного адреса в коде.
+    cors_origins: str = ""
+    log_level: str = "INFO"
+    # пароли демо-аккаунтов для scripts/seed.py — только из окружения
+    demo_librarian_password: str | None = None
+    demo_member_password: str | None = None
 
     @property
     def cors_origin_list(self) -> list[str]:

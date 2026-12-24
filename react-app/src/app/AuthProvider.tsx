@@ -5,8 +5,14 @@ import { isAbort } from '../api/errors';
 import { tokenStore } from '../api/tokens';
 import { AuthContext } from './AuthContext';
 
+interface AuthProviderProps {
+  children: ReactNode;
+  /** переход на /login с запоминанием страницы, где пользователь был (задаётся в main.tsx) */
+  onSessionExpired?: () => void;
+}
+
 /** Вход через backend: токены в tokenStore, текущий пользователь — из GET /auth/me. */
-export function AuthProvider({ children }: { children: ReactNode }) {
+export function AuthProvider({ children, onSessionExpired }: AuthProviderProps) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(() => tokenStore.access() !== null);
 
@@ -16,8 +22,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    // 401 после неудачного обновления токена — выходим; RequireAuth переведёт на /login
-    setUnauthorizedHandler(logout);
+    // 401 после неудачного обновления токена: выход и переход на /login с сохранением намерения
+    setUnauthorizedHandler(() => {
+      logout();
+      onSessionExpired?.();
+    });
     if (!tokenStore.access()) return;
     const controller = new AbortController();
     fetchMe(controller.signal)
@@ -25,7 +34,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .catch((error: unknown) => { if (!isAbort(error)) logout(); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [logout]);
+  }, [logout, onSessionExpired]);
 
   const login = useCallback(async (email: string, password: string) => {
     tokenStore.save(await apiLogin(email, password));

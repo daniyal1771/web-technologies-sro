@@ -1,4 +1,4 @@
-// Каталог библиотеки и выдачи на нашем backend (ЛР 7–9).
+// Каталог библиотеки и выдачи — только наш backend (Open Library больше не используется).
 import { request } from './client';
 
 export const GENRES = ['fantasy', 'classic', 'science', 'detective', 'other'] as const;
@@ -43,29 +43,28 @@ export interface BookInput {
   copies_total: number;
 }
 
-export const isLibraryId = (id: string): boolean => /^\d+$/.test(id);
 
 export const listBooks = (page: number, q: string, signal?: AbortSignal) =>
-  request<Page<LibraryBook>>('local', '/books', {
+  request<Page<LibraryBook>>('/books', {
     params: { page: String(page), size: '10', ...(q ? { q } : {}) }, signal,
   });
 
-export const getLibraryBook = (id: string, signal?: AbortSignal) => request<LibraryBook>('local', `/books/${id}`, { signal });
+export const getLibraryBook = (id: string, signal?: AbortSignal) => request<LibraryBook>(`/books/${id}`, { signal });
 
-export const createBook = (input: BookInput) => request<LibraryBook>('local', '/books', { method: 'POST', body: input });
+export const createBook = (input: BookInput) => request<LibraryBook>('/books', { method: 'POST', body: input });
 
 export const updateBook = (id: string, input: BookInput) =>
-  request<LibraryBook>('local', `/books/${id}`, { method: 'PATCH', body: input });
+  request<LibraryBook>(`/books/${id}`, { method: 'PATCH', body: input });
 
-export const deleteBook = (id: number) => request<void>('local', `/books/${id}`, { method: 'DELETE' });
+export const deleteBook = (id: number) => request<void>(`/books/${id}`, { method: 'DELETE' });
 
 export const listAuthors = (signal?: AbortSignal) =>
-  request<Page<Author>>('local', '/authors', { params: { size: '100' }, signal });
+  request<Page<Author>>('/authors', { params: { size: '100' }, signal });
 
 export const listLoans = (page: number, signal?: AbortSignal) =>
-  request<Page<Loan>>('local', '/loans', { params: { page: String(page), size: '20' }, signal });
+  request<Page<Loan>>('/loans', { params: { page: String(page), size: '20' }, signal });
 
-export const borrowBook = (bookId: number) => request<Loan>('local', '/loans', { method: 'POST', body: { book_id: bookId } });
+export const borrowBook = (bookId: number) => request<Loan>('/loans', { method: 'POST', body: { book_id: bookId } });
 
 export const returnBook = (loanId: number) =>
-  request<Loan>('local', `/loans/${loanId}`, { method: 'PATCH', body: { returned: true } });
+  request<Loan>(`/loans/${loanId}`, { method: 'PATCH', body: { returned: true } });

@@ -1,29 +1,19 @@
-// Базовый HTTP-клиент — единственное место, где формируются запросы:
-// адреса серверов, заголовки, токен (перехватчик), обновление токена и разбор ошибок.
-import { ApiError, NetworkError, type FieldErrors } from './errors';
+// Базовый HTTP-клиент — единственное место, где формируются запросы к API:
+// адрес, заголовки, токен (перехватчик), обновление токена и разбор ошибок.
+import { ApiError, NetworkError, type ErrorBody } from './errors';
 import { tokenStore, type Tokens } from './tokens';
 
-const BAD_API = new URLSearchParams(window.location.search).has('badapi');
-
-const BASE: Record<Target, string> = {
-  openlibrary: BAD_API ? 'https://openlibrary.org/no-such-api' : 'https://openlibrary.org',
-  // наш backend (ЛР 7–9); адрес задаётся при сборке через VITE_API_URL
-  local: import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000/api/v1',
-};
-
 /**
- * Заголовки запросов — новый заголовок добавляется только здесь.
- * Open Library разрешает только простые заголовки (иначе браузер блокирует запрос по CORS).
+ * Базовый адрес — относительный: в разработке запросы идут на тот же адрес, что и сайт,
+ * а dev-proxy Vite пересылает /api на backend (см. vite.config.ts). Поэтому CORS не нужен.
  */
-const COMMON_HEADERS: Record<string, string> = { Accept: 'application/json' };
-const TARGET_HEADERS: Record<Target, Record<string, string>> = {
-  openlibrary: {},
-  local: { 'X-Client': 'BookNest/9.0' },
-};
+const BASE = import.meta.env.VITE_API_URL || '/api/v1';
+const REQUEST_ID = 'X-Request-ID';
 
-export type Target = 'openlibrary' | 'local';
+/** Заголовки запросов — новый заголовок добавляется только здесь. */
+const COMMON_HEADERS: Record<string, string> = { Accept: 'application/json', 'X-Client': 'BookNest/10.0' };
 
-interface RequestOptions {
+export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   params?: Record<string, string>;
   body?: unknown;
@@ -34,21 +24,16 @@ interface RequestOptions {
   auth?: boolean;
 }
 
-interface ErrorBody {
-  detail?: string;
-  errors?: { field: string; message: string }[];
-}
-
 /** Что делать, если вход больше недействителен (задаёт AuthProvider: выход и переход на /login). */
 let onUnauthorized: () => void = () => {};
 export function setUnauthorizedHandler(handler: () => void): void {
   onUnauthorized = handler;
 }
 
-async function send(target: Target, path: string, options: RequestOptions): Promise<Response> {
-  const url = new URL(BASE[target] + path);
-  url.search = new URLSearchParams(options.params ?? {}).toString();
-  const headers: Record<string, string> = { ...COMMON_HEADERS, ...TARGET_HEADERS[target] };
+async function send(path: string, options: RequestOptions): Promise<Response> {
+  const query = new URLSearchParams(options.params ?? {}).toString();
+  const url = BASE + path + (query ? `?${query}` : '');
+  const headers: Record<string, string> = { ...COMMON_HEADERS };
   let body: string | undefined;
   if (options.form) {
     headers['Content-Type'] = 'application/x-www-form-urlencoded';
@@ -57,14 +42,14 @@ async function send(target: Target, path: string, options: RequestOptions): Prom
     headers['Content-Type'] = 'application/json';
     body = JSON.stringify(options.body);
   }
-  // перехватчик: токен добавляется только здесь и только для нашего сервера
-  const token = target === 'local' && options.auth !== false ? tokenStore.access() : null;
+  // перехватчик: токен добавляется только здесь
+  const token = options.auth !== false ? tokenStore.access() : null;
   if (token) headers.Authorization = `Bearer ${token}`;
   try {
     return await fetch(url, { method: options.method ?? 'GET', headers, body, signal: options.signal });
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error;
-    throw new NetworkError('Не удалось связаться с сервером');
+    throw new NetworkError('Нет связи с сервером');
   }
 }
 
@@ -74,7 +59,7 @@ let refreshing: Promise<boolean> | null = null;
 function refreshTokens(): Promise<boolean> {
   const refresh = tokenStore.refresh();
   if (!refresh) return Promise.resolve(false);
-  refreshing ??= send('local', '/auth/refresh', { method: 'POST', body: { refresh_token: refresh }, auth: false })
+  refreshing ??= send('/auth/refresh', { method: 'POST', body: { refresh_token: refresh }, auth: false })
     .then(async (r) => {
       if (!r.ok) return false;
       tokenStore.save((await r.json()) as Tokens);
@@ -85,22 +70,21 @@ function refreshTokens(): Promise<boolean> {
   return refreshing;
 }
 
-export async function request<T>(target: Target, path: string, options: RequestOptions = {}): Promise<T> {
-  let response = await send(target, path, options);
+export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  let response = await send(path, options);
 
-  if (response.status === 401 && target === 'local' && options.auth !== false && tokenStore.access()) {
-    // access-токен истёк — пробуем обновить и повторить запрос один раз
-    if (await refreshTokens()) response = await send(target, path, options);
+  if (response.status === 401 && options.auth !== false && tokenStore.access()) {
+    // access-токен истёк — одна попытка обновить и повторить запрос
+    if (await refreshTokens()) response = await send(path, options);
     if (response.status === 401) {
       tokenStore.clear();
-      onUnauthorized();
+      onUnauthorized(); // выход и переход на /login с запоминанием страницы
     }
   }
 
   if (!response.ok) {
     const data = (await response.json().catch(() => ({}))) as ErrorBody;
-    const fields: FieldErrors = Object.fromEntries((data.errors ?? []).map((e) => [e.field, e.message]));
-    throw new ApiError(response.status, data.detail ?? `Сервер ответил кодом ${response.status}`, fields);
+    throw ApiError.fromBody(response.status, data, response.headers.get(REQUEST_ID));
   }
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;

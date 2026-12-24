@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { describeError } from '../../shared/lib/state';
+import { errorMessage } from '../../shared/lib/state';
 
 export type ActionResult = { kind: 'ok' | 'error'; text: string } | null;
 
@@ -16,8 +16,7 @@ export function useAction() {
       setResult({ kind: 'ok', text: okText });
       return true;
     } catch (error) {
-      const info = describeError(error, navigator.onLine);
-      setResult({ kind: 'error', text: info.kind === 'client' ? info.hint : info.title });
+      setResult({ kind: 'error', text: errorMessage(error) });
       return false;
     } finally {
       setBusy(null);

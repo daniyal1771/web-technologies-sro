@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { borrowBook, deleteBook, listBooks, type LibraryBook, type Page } from '../api/library';
 import { useAuth } from '../app/AuthContext';
-import { Pagination } from '../features/catalog/Pagination';
+import { Pagination } from '../shared/ui/Pagination';
 import { ActionMessage } from '../features/library/ActionMessage';
 import { LibraryTable } from '../features/library/LibraryTable';
 import { useAction } from '../features/library/useAction';

@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "BookNest API",
-    "description": "\nREST API электронной библиотеки **BookNest**: книги и авторы.\n\n* Список возвращается в конверте `{items, total, page, size}`.\n* Ошибки: `404` — не найдено, `409` — конфликт (дубликат ISBN, нет свободных экземпляров),\n  `422` — данные не прошли проверку.\n* Данные хранятся в PostgreSQL, схема создаётся миграциями Alembic.\n* Вход: `POST /api/v1/auth/token` (кнопка **Authorize**). Читать каталог можно без входа,\n  изменять — только роли `librarian`; выдачи — только после входа, читатель видит только свои.\n",
-    "version": "3.0.0"
+    "description": "\nREST API электронной библиотеки **BookNest**: книги и авторы.\n\n* Список возвращается в конверте `{items, total, page, size}`.\n* Все ошибки в одном формате `{code, message, details, request_id}`: `401`, `403`, `404`,\n  `409` — конфликт (дубликат ISBN, нет свободных экземпляров), `422` — данные не прошли проверку.\n* У каждого ответа есть заголовок `X-Request-ID` — по нему запрос находится в логе сервера.\n* Данные хранятся в PostgreSQL, схема создаётся миграциями Alembic.\n* Вход: `POST /api/v1/auth/token` (кнопка **Authorize**). Читать каталог можно без входа,\n  изменять — только роли `librarian`; выдачи — только после входа, читатель видит только свои.\n",
+    "version": "4.0.0"
   },
   "paths": {
     "/health": {
@@ -67,7 +67,9 @@
                   "$ref": "#/components/schemas/ErrorOut"
                 },
                 "example": {
-                  "detail": "Книга с таким ISBN уже существует"
+                  "code": "conflict",
+                  "message": "Книга с таким ISBN уже существует",
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 }
               }
             }
@@ -80,13 +82,15 @@
                   "$ref": "#/components/schemas/ErrorOut"
                 },
                 "example": {
-                  "detail": "Данные не прошли проверку",
-                  "errors": [
+                  "code": "validation_error",
+                  "message": "Данные не прошли проверку",
+                  "details": [
                     {
                       "field": "isbn",
                       "message": "ISBN должен содержать 10 или 13 цифр"
                     }
-                  ]
+                  ],
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 }
               }
             }
@@ -130,7 +134,9 @@
                   "$ref": "#/components/schemas/ErrorOut"
                 },
                 "example": {
-                  "detail": "Требуется вход"
+                  "code": "unauthorized",
+                  "message": "Требуется вход",
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 }
               }
             }
@@ -143,13 +149,15 @@
                   "$ref": "#/components/schemas/ErrorOut"
                 },
                 "example": {
-                  "detail": "Данные не прошли проверку",
-                  "errors": [
+                  "code": "validation_error",
+                  "message": "Данные не прошли проверку",
+                  "details": [
                     {
                       "field": "isbn",
                       "message": "ISBN должен содержать 10 или 13 цифр"
                     }
-                  ]
+                  ],
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 }
               }
             }
@@ -193,7 +201,9 @@
                   "$ref": "#/components/schemas/ErrorOut"
                 },
                 "example": {
-                  "detail": "Требуется вход"
+                  "code": "unauthorized",
+                  "message": "Требуется вход",
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 }
               }
             }
@@ -206,13 +216,15 @@
                   "$ref": "#/components/schemas/ErrorOut"
                 },
                 "example": {
-                  "detail": "Данные не прошли проверку",
-                  "errors": [
+                  "code": "validation_error",
+                  "message": "Данные не прошли проверку",
+                  "details": [
                     {
                       "field": "isbn",
                       "message": "ISBN должен содержать 10 или 13 цифр"
                     }
-                  ]
+                  ],
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 }
               }
             }
@@ -246,7 +258,9 @@
                   "$ref": "#/components/schemas/ErrorOut"
                 },
                 "example": {
-                  "detail": "Требуется вход"
+                  "code": "unauthorized",
+                  "message": "Требуется вход",
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 }
               }
             }
@@ -384,13 +398,15 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Данные не прошли проверку",
-                  "errors": [
+                  "code": "validation_error",
+                  "message": "Данные не прошли проверку",
+                  "details": [
                     {
                       "field": "isbn",
                       "message": "ISBN должен содержать 10 или 13 цифр"
                     }
-                  ]
+                  ],
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -437,7 +453,9 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Требуется вход"
+                  "code": "unauthorized",
+                  "message": "Требуется вход",
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -450,7 +468,9 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Недостаточно прав для этой операции"
+                  "code": "forbidden",
+                  "message": "Недостаточно прав для этой операции",
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -463,7 +483,9 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Книга с таким ISBN уже существует"
+                  "code": "conflict",
+                  "message": "Книга с таким ISBN уже существует",
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -476,13 +498,15 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Данные не прошли проверку",
-                  "errors": [
+                  "code": "validation_error",
+                  "message": "Данные не прошли проверку",
+                  "details": [
                     {
                       "field": "isbn",
                       "message": "ISBN должен содержать 10 или 13 цифр"
                     }
-                  ]
+                  ],
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -530,7 +554,9 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Книга не найдена"
+                  "code": "not_found",
+                  "message": "Книга не найдена",
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -601,7 +627,9 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Требуется вход"
+                  "code": "unauthorized",
+                  "message": "Требуется вход",
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -614,7 +642,9 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Недостаточно прав для этой операции"
+                  "code": "forbidden",
+                  "message": "Недостаточно прав для этой операции",
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -627,7 +657,9 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Книга не найдена"
+                  "code": "not_found",
+                  "message": "Книга не найдена",
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -640,7 +672,9 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Книга с таким ISBN уже существует"
+                  "code": "conflict",
+                  "message": "Книга с таким ISBN уже существует",
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -653,13 +687,15 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Данные не прошли проверку",
-                  "errors": [
+                  "code": "validation_error",
+                  "message": "Данные не прошли проверку",
+                  "details": [
                     {
                       "field": "isbn",
                       "message": "ISBN должен содержать 10 или 13 цифр"
                     }
-                  ]
+                  ],
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -703,7 +739,9 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Требуется вход"
+                  "code": "unauthorized",
+                  "message": "Требуется вход",
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -716,7 +754,9 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Недостаточно прав для этой операции"
+                  "code": "forbidden",
+                  "message": "Недостаточно прав для этой операции",
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -729,7 +769,9 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Книга не найдена"
+                  "code": "not_found",
+                  "message": "Книга не найдена",
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -742,7 +784,9 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Книга с таким ISBN уже существует"
+                  "code": "conflict",
+                  "message": "Книга с таким ISBN уже существует",
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -834,13 +878,15 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Данные не прошли проверку",
-                  "errors": [
+                  "code": "validation_error",
+                  "message": "Данные не прошли проверку",
+                  "details": [
                     {
                       "field": "isbn",
                       "message": "ISBN должен содержать 10 или 13 цифр"
                     }
-                  ]
+                  ],
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -887,7 +933,9 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Требуется вход"
+                  "code": "unauthorized",
+                  "message": "Требуется вход",
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -900,7 +948,9 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Недостаточно прав для этой операции"
+                  "code": "forbidden",
+                  "message": "Недостаточно прав для этой операции",
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -913,13 +963,15 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Данные не прошли проверку",
-                  "errors": [
+                  "code": "validation_error",
+                  "message": "Данные не прошли проверку",
+                  "details": [
                     {
                       "field": "isbn",
                       "message": "ISBN должен содержать 10 или 13 цифр"
                     }
-                  ]
+                  ],
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -967,7 +1019,9 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Книга не найдена"
+                  "code": "not_found",
+                  "message": "Книга не найдена",
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -1038,7 +1092,9 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Требуется вход"
+                  "code": "unauthorized",
+                  "message": "Требуется вход",
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -1051,7 +1107,9 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Недостаточно прав для этой операции"
+                  "code": "forbidden",
+                  "message": "Недостаточно прав для этой операции",
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -1064,7 +1122,9 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Книга не найдена"
+                  "code": "not_found",
+                  "message": "Книга не найдена",
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -1077,13 +1137,15 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Данные не прошли проверку",
-                  "errors": [
+                  "code": "validation_error",
+                  "message": "Данные не прошли проверку",
+                  "details": [
                     {
                       "field": "isbn",
                       "message": "ISBN должен содержать 10 или 13 цифр"
                     }
-                  ]
+                  ],
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -1127,7 +1189,9 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Требуется вход"
+                  "code": "unauthorized",
+                  "message": "Требуется вход",
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -1140,7 +1204,9 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Недостаточно прав для этой операции"
+                  "code": "forbidden",
+                  "message": "Недостаточно прав для этой операции",
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -1153,7 +1219,9 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Книга не найдена"
+                  "code": "not_found",
+                  "message": "Книга не найдена",
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -1166,7 +1234,9 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Книга с таким ISBN уже существует"
+                  "code": "conflict",
+                  "message": "Книга с таким ISBN уже существует",
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -1251,7 +1321,9 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Книга не найдена"
+                  "code": "not_found",
+                  "message": "Книга не найдена",
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -1366,7 +1438,9 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Требуется вход"
+                  "code": "unauthorized",
+                  "message": "Требуется вход",
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -1379,13 +1453,15 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Данные не прошли проверку",
-                  "errors": [
+                  "code": "validation_error",
+                  "message": "Данные не прошли проверку",
+                  "details": [
                     {
                       "field": "isbn",
                       "message": "ISBN должен содержать 10 или 13 цифр"
                     }
-                  ]
+                  ],
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -1432,7 +1508,9 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Требуется вход"
+                  "code": "unauthorized",
+                  "message": "Требуется вход",
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -1445,7 +1523,9 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Недостаточно прав для этой операции"
+                  "code": "forbidden",
+                  "message": "Недостаточно прав для этой операции",
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -1458,7 +1538,9 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Книга не найдена"
+                  "code": "not_found",
+                  "message": "Книга не найдена",
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -1471,7 +1553,9 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Книга с таким ISBN уже существует"
+                  "code": "conflict",
+                  "message": "Книга с таким ISBN уже существует",
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -1484,13 +1568,15 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Данные не прошли проверку",
-                  "errors": [
+                  "code": "validation_error",
+                  "message": "Данные не прошли проверку",
+                  "details": [
                     {
                       "field": "isbn",
                       "message": "ISBN должен содержать 10 или 13 цифр"
                     }
-                  ]
+                  ],
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -1543,7 +1629,9 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Требуется вход"
+                  "code": "unauthorized",
+                  "message": "Требуется вход",
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -1556,7 +1644,9 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Книга не найдена"
+                  "code": "not_found",
+                  "message": "Книга не найдена",
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -1627,7 +1717,9 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Требуется вход"
+                  "code": "unauthorized",
+                  "message": "Требуется вход",
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -1640,7 +1732,9 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Книга не найдена"
+                  "code": "not_found",
+                  "message": "Книга не найдена",
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -1653,7 +1747,9 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Книга с таким ISBN уже существует"
+                  "code": "conflict",
+                  "message": "Книга с таким ISBN уже существует",
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -1666,13 +1762,15 @@
             "content": {
               "application/json": {
                 "example": {
-                  "detail": "Данные не прошли проверку",
-                  "errors": [
+                  "code": "validation_error",
+                  "message": "Данные не прошли проверку",
+                  "details": [
                     {
                       "field": "isbn",
                       "message": "ISBN должен содержать 10 или 13 цифр"
                     }
-                  ]
+                  ],
+                  "request_id": "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
@@ -2200,14 +2298,23 @@
       },
       "ErrorOut": {
         "properties": {
-          "detail": {
+          "code": {
             "type": "string",
-            "title": "Detail",
+            "title": "Code",
+            "description": "Машинный код ошибки",
+            "examples": [
+              "not_found"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "Сообщение для пользователя",
             "examples": [
               "Книга не найдена"
             ]
           },
-          "errors": {
+          "details": {
             "anyOf": [
               {
                 "items": {
@@ -2219,13 +2326,23 @@
                 "type": "null"
               }
             ],
-            "title": "Errors",
-            "description": "Ошибки по полям (только для 422)"
+            "title": "Details",
+            "description": "Ошибки по полям (422)"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "Как в заголовке X-Request-ID",
+            "examples": [
+              "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
+            ]
           }
         },
         "type": "object",
         "required": [
-          "detail"
+          "code",
+          "message",
+          "request_id"
         ],
         "title": "ErrorOut",
         "description": "Единый формат ошибки. Текст исключений Python клиенту не отдаётся."

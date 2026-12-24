@@ -10,13 +10,19 @@ import './styles/layout.css';
 import './styles/components.css';
 import './styles/app.css';
 
+/** Сессия истекла (refresh не помог): на /login, а после входа — обратно на ту же страницу. */
+const toLogin = () => {
+  const { pathname, search } = router.state.location;
+  if (pathname !== '/login') void router.navigate('/login', { replace: true, state: { from: pathname + search } });
+};
+
 const root = document.getElementById('root');
 if (!root) throw new Error('Не найден элемент #root');
 
 createRoot(root).render(
   <StrictMode>
     <ThemeProvider>
-      <AuthProvider>
+      <AuthProvider onSessionExpired={toLogin}>
         <RouterProvider router={router} />
       </AuthProvider>
     </ThemeProvider>

@@ -49,7 +49,7 @@ def test_list_contract_filters_sort(client):
 
 def test_no_n_plus_one(client):
     queries = []
-    listener = lambda *args: queries.append(args[2])  # noqa: E731
+    listener = lambda *args: None if args[2].startswith("SAVEPOINT") else queries.append(args[2])  # noqa: E731
     event.listen(engine, "before_cursor_execute", listener)
     try:
         client.get("/api/v1/books", params={"size": 30})

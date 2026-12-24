@@ -14,6 +14,8 @@ from app.schemas.auth import RegisterIn
 # одно сообщение на любую неудачу: нельзя узнать, существует ли такой email
 LOGIN_FAILED = "Неверный email или пароль"
 
+EMAIL_TAKEN = "Пользователь с таким email уже зарегистрирован"
+
 
 def to_read(user: User) -> dict[str, Any]:
     return {
@@ -39,13 +41,13 @@ class AuthService:
 
     def register(self, data: RegisterIn) -> dict[str, Any]:
         if self.users.email_taken(data.email):
-            raise ConflictError("Пользователь с таким email уже зарегистрирован")
+            raise ConflictError(EMAIL_TAKEN, [{"field": "email", "message": EMAIL_TAKEN}])
         try:
             user = self.users.add(data.email, hash_password(data.password), data.full_name)
             self.db.commit()
         except IntegrityError as exc:  # одновременная регистрация того же email
             self.db.rollback()
-            raise ConflictError("Пользователь с таким email уже зарегистрирован") from exc
+            raise ConflictError(EMAIL_TAKEN, [{"field": "email", "message": EMAIL_TAKEN}]) from exc
         return to_read(self.users.by_id(user.id) or user)
 
     def login(self, email: str, password: str) -> dict[str, str]:

@@ -12,11 +12,11 @@ export interface User {
 }
 
 export const login = (email: string, password: string) =>
-  request<Tokens>('local', '/auth/token', { method: 'POST', form: { username: email, password }, auth: false });
+  request<Tokens>('/auth/token', { method: 'POST', form: { username: email, password }, auth: false });
 
 export const register = (email: string, password: string, fullName: string) =>
-  request<User>('local', '/auth/register', {
+  request<User>('/auth/register', {
     method: 'POST', body: { email, password, full_name: fullName }, auth: false,
   });
 
-export const fetchMe = (signal?: AbortSignal) => request<User>('local', '/auth/me', { signal });
+export const fetchMe = (signal?: AbortSignal) => request<User>('/auth/me', { signal });

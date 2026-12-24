@@ -1,4 +1,4 @@
-// Состояние загрузки и тексты ошибок.
+// Состояние загрузки и понятные тексты ошибок.
 import { ApiError, NetworkError } from '../../api/errors';
 
 export type ErrorKind = 'network' | 'not-found' | 'client' | 'server' | 'unknown';
@@ -7,6 +7,8 @@ export interface ErrorInfo {
   kind: ErrorKind;
   title: string;
   hint: string;
+  /** код запроса из ответа сервера (X-Request-ID) — по нему ошибку находят в логе */
+  requestId: string | null;
 }
 
 /** Четыре взаимоисключающих состояния загрузки. */
@@ -16,26 +18,31 @@ export type LoadState<T> =
   | { status: 'success'; data: T }
   | { status: 'error'; error: ErrorInfo };
 
+const SERVER_DOWN = { title: 'Сервер не отвечает', hint: 'Сервер BookNest недоступен. Проверьте, что он запущен, и нажмите «Повторить».' };
+
 export function describeError(error: unknown, online: boolean): ErrorInfo {
-  if (error instanceof NetworkError || !online) {
-    return { kind: 'network', title: 'Нет подключения к интернету', hint: 'Проверьте сеть и нажмите «Повторить».' };
+  if (!online) {
+    return { kind: 'network', title: 'Нет подключения к интернету', hint: 'Проверьте сеть и нажмите «Повторить».', requestId: null };
   }
-  if (error instanceof ApiError && error.status >= 500) {
-    return { kind: 'server', title: `Сервер недоступен (код ${error.status})`, hint: 'Это временная проблема на стороне сервера. Попробуйте позже.' };
-  }
-  if (error instanceof ApiError && error.status === 404) {
-    return { kind: 'not-found', title: 'Ничего не найдено по этому адресу (код 404)', hint: 'Запрос отправлен по неверному адресу.' };
-  }
+  if (error instanceof NetworkError) return { kind: 'network', ...SERVER_DOWN, requestId: null };
   if (error instanceof ApiError) {
-    return { kind: 'client', title: `Ошибка запроса (код ${error.status})`, hint: error.message };
+    const requestId = error.requestId;
+    // 502–504 или 500 не в нашем формате — ответил не наш сервер, а прокси: backend выключен
+    if (error.status >= 502 || (error.status === 500 && error.code === 'http_error')) {
+      return { kind: 'server', ...SERVER_DOWN, requestId };
+    }
+    if (error.status >= 500) {
+      return { kind: 'server', title: `Ошибка на сервере (код ${error.status})`, hint: error.message, requestId };
+    }
+    if (error.status === 404) return { kind: 'not-found', title: 'Не найдено (код 404)', hint: error.message, requestId };
+    return { kind: 'client', title: `Ошибка запроса (код ${error.status})`, hint: error.message, requestId };
   }
-  return { kind: 'unknown', title: 'Неизвестная ошибка', hint: 'Нажмите «Повторить».' };
+  return { kind: 'unknown', title: 'Неизвестная ошибка', hint: 'Нажмите «Повторить».', requestId: null };
 }
 
-export function pluralBooks(n: number): string {
-  const m10 = n % 10;
-  const m100 = n % 100;
-  if (m10 === 1 && m100 !== 11) return 'книга';
-  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return 'книги';
-  return 'книг';
+/** Одна строка для формы или сообщения о действии: текст сервера, а при сбое сервера — заголовок и код запроса. */
+export function errorMessage(error: unknown): string {
+  const info = describeError(error, navigator.onLine);
+  const text = info.kind === 'client' || info.kind === 'not-found' ? info.hint : info.title;
+  return info.requestId && info.kind === 'server' ? `${text} (код запроса ${info.requestId})` : text;
 }

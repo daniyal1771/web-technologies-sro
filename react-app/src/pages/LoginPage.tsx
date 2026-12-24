@@ -4,7 +4,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { z } from 'zod';
 import { useAuth } from '../app/AuthContext';
 import { FormField } from '../features/book-form/FormField';
-import { describeError } from '../shared/lib/state';
+import { errorMessage } from '../shared/lib/state';
 import { Button } from '../shared/ui/Button';
 
 const loginSchema = z.object({
@@ -30,8 +30,7 @@ export function LoginPage() {
       await login(email, password);
       navigate(from, { replace: true });
     } catch (error) {
-      const info = describeError(error, navigator.onLine);
-      setError('root.server', { message: info.kind === 'client' ? info.hint : info.title });
+      setError('root.server', { message: errorMessage(error) });
     }
   });
 

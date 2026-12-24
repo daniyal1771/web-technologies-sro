@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { ApiError } from '../api/errors';
 import { useAuth } from '../app/AuthContext';
 import { FormField } from '../features/book-form/FormField';
-import { describeError } from '../shared/lib/state';
+import { errorMessage } from '../shared/lib/state';
 import { Button } from '../shared/ui/Button';
 
 // те же правила, что на сервере (сервер всё равно проверяет сам)
@@ -32,12 +32,11 @@ export function RegisterPage() {
       await signUp(v.email, v.password, v.full_name);
       navigate('/library', { replace: true });
     } catch (error) {
-      if (error instanceof ApiError && error.status === 409) {
-        setError('email', { message: error.message });
-        return;
-      }
-      const info = describeError(error, navigator.onLine);
-      setError('root.server', { message: info.kind === 'client' ? info.hint : info.title });
+      // 409 (email занят) и 422 приходят с полями в details — показываем ошибку у нужного поля
+      const fields = error instanceof ApiError ? error.fields : {};
+      const known = (['full_name', 'email', 'password'] as const).filter((f) => fields[f]);
+      known.forEach((f) => setError(f, { message: fields[f] }));
+      if (known.length === 0) setError('root.server', { message: errorMessage(error) });
     }
   });
 

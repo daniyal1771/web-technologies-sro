@@ -1,0 +1,10 @@
+node_modules
+dist
+*.local
+*.log
+.vscode/*
+.idea
+.DS_Store
+
+# локальные настройки окружения (образец — .env.example)
+.env

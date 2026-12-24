@@ -1,5 +1,5 @@
 import { useNavigate, useParams } from 'react-router';
-import { createBook, getLibraryBook, isLibraryId, listAuthors, updateBook, type Author, type LibraryBook, type Page } from '../api/library';
+import { createBook, getLibraryBook, listAuthors, updateBook, type Author, type LibraryBook, type Page } from '../api/library';
 import { BookForm } from '../features/book-form/BookForm';
 import type { BookFormValues } from '../features/book-form/schema';
 import { useFetch } from '../shared/hooks/useFetch';
@@ -11,7 +11,7 @@ import { Spinner } from '../shared/ui/Spinner';
 export function BookFormPage() {
   const { bookId } = useParams();
   const navigate = useNavigate();
-  const editable = bookId !== undefined && isLibraryId(bookId);
+  const editable = bookId !== undefined;
   const authors = useFetch<Page<Author>>('authors', listAuthors);
   const book = useFetch<LibraryBook>(editable ? `lib|${bookId}` : null, (s) => getLibraryBook(bookId ?? '', s));
 
@@ -20,12 +20,16 @@ export function BookFormPage() {
     navigate(`/books/${saved.id}`);
   };
 
-  if (bookId && !editable) return <EmptyState title="Эту книгу нельзя редактировать" hint="Это книга из Open Library." />;
   if (authors.state.status === 'error') return <ErrorBox error={authors.state.error} onRetry={authors.reload} />;
-  if (book.state.status === 'error') return <ErrorBox error={book.state.error} onRetry={book.reload} />;
+  if (book.state.status === 'error') {
+    return book.state.error.kind === 'not-found'
+      ? <EmptyState title="Книга не найдена (код 404)" hint={book.state.error.hint} />
+      : <ErrorBox error={book.state.error} onRetry={book.reload} />;
+  }
   if (authors.state.status !== 'success' || (editable && book.state.status !== 'success')) return <Spinner label="Загрузка…" />;
 
   const list = authors.state.data.items;
+  if (list.length === 0) return <EmptyState title="Сначала добавьте автора" hint="Книгу нельзя создать без автора." />;
   if (!editable) return <><h1 className="main__title">Новая книга</h1><BookForm mode="create" authors={list} onSave={save} /></>;
   if (book.state.status !== 'success') return null;
   const b = book.state.data;

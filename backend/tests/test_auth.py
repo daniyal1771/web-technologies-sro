@@ -6,7 +6,7 @@ import jwt
 import pytest
 
 from app.config import settings
-from tests.conftest import login
+from tests.conftest import LIBRARIAN_PASSWORD, MEMBER_PASSWORD, login
 
 NEW_BOOK = {
     "title": "Книга для проверки прав",
@@ -24,17 +24,16 @@ def test_register_login_me_refresh(client):
         "/api/v1/auth/register",
         json={"email": "New@Example.kz", "password": "Reader2026", "full_name": "Новый Читатель"},
     )
-    assert r.status_code == 201 and r.json() == {
-        "id": 11,
-        "email": "new@example.kz",
-        "full_name": "Новый Читатель",
-        "role": "member",
-    }
+    assert r.status_code == 201
+    user = r.json()
+    assert user == {"id": user["id"], "email": "new@example.kz", "full_name": "Новый Читатель", "role": "member"}
     assert "password" not in r.text and "hash" not in r.text
     again = client.post(
         "/api/v1/auth/register", json={"email": "new@example.kz", "password": "Reader2026", "full_name": "Двойник"}
     )
-    assert again.status_code == 409
+    assert again.status_code == 409 and again.json()["details"] == [
+        {"field": "email", "message": "Пользователь с таким email уже зарегистрирован"}
+    ]
     weak = client.post(
         "/api/v1/auth/register", json={"email": "w@example.kz", "password": "onlyletters", "full_name": "Слабый"}
     )
@@ -59,7 +58,9 @@ def test_same_message_for_any_login_failure(client):
     no_user = client.post("/api/v1/auth/token", data={"username": "ghost@example.kz", "password": "Wrong2026"})
     no_pw_set = client.post("/api/v1/auth/token", data={"username": "dana@example.kz", "password": "Wrong2026"})
     assert wrong_pw.status_code == no_user.status_code == no_pw_set.status_code == 401
-    assert wrong_pw.json() == no_user.json() == no_pw_set.json() == {"detail": "Неверный email или пароль"}
+    bodies = [{k: v for k, v in r.json().items() if k != "request_id"} for r in (wrong_pw, no_user, no_pw_set)]
+    assert bodies[0] == bodies[1] == bodies[2]
+    assert bodies[0] == {"code": "unauthorized", "message": "Неверный email или пароль", "details": None}
     assert wrong_pw.headers["www-authenticate"] == "Bearer"
 
 
@@ -89,15 +90,12 @@ def test_tampered_and_expired_tokens(client):
 @pytest.mark.parametrize("role", ["guest", "member", "librarian"])
 def test_permission_matrix(client, role):
     """3 роли × 6 операций — та же таблица, что в PR."""
-    headers = (
-        {}
-        if role == "guest"
-        else login(
-            client,
-            *(("aigerim@example.kz", "Member2026") if role == "member" else ("daniyal@example.kz", "Librarian2026")),
-        )
-    )
-    librarian = login(client, "daniyal@example.kz", "Librarian2026")
+    accounts = {
+        "member": ("aigerim@example.kz", MEMBER_PASSWORD),
+        "librarian": ("daniyal@example.kz", LIBRARIAN_PASSWORD),
+    }
+    headers = login(client, *accounts[role]) if role in accounts else {}
+    librarian = login(client, "daniyal@example.kz", LIBRARIAN_PASSWORD)
     victim_loan = 9  # выдача Тимура (user 3) из seed.sql
 
     def code(method, url, **kw):

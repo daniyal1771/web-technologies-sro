@@ -4,17 +4,28 @@ from typing import Any
 
 from app.schemas.common import ErrorOut
 
+RID = "3f2a9c0e7b1d4e5f8a6b2c1d0e9f8a7b"
+
+
+def _ex(code: str, message: str, details: list[dict[str, str]] | None = None) -> dict[str, Any]:
+    return {"code": code, "message": message, "details": details, "request_id": RID}
+
+
 _DOCS: dict[int, tuple[str, dict[str, Any]]] = {
-    401: ("Нет токена или токен недействителен", {"detail": "Требуется вход"}),
-    403: ("Недостаточно прав", {"detail": "Недостаточно прав для этой операции"}),
-    404: ("Запись не найдена", {"detail": "Книга не найдена"}),
-    409: ("Конфликт: такая запись уже есть или её нельзя удалить", {"detail": "Книга с таким ISBN уже существует"}),
+    401: ("Нет токена или токен недействителен", _ex("unauthorized", "Требуется вход")),
+    403: ("Недостаточно прав", _ex("forbidden", "Недостаточно прав для этой операции")),
+    404: ("Запись не найдена", _ex("not_found", "Книга не найдена")),
+    409: (
+        "Конфликт: такая запись уже есть или её нельзя удалить",
+        _ex("conflict", "Книга с таким ISBN уже существует"),
+    ),
     422: (
         "Данные не прошли проверку",
-        {
-            "detail": "Данные не прошли проверку",
-            "errors": [{"field": "isbn", "message": "ISBN должен содержать 10 или 13 цифр"}],
-        },
+        _ex(
+            "validation_error",
+            "Данные не прошли проверку",
+            [{"field": "isbn", "message": "ISBN должен содержать 10 или 13 цифр"}],
+        ),
     ),
 }
 

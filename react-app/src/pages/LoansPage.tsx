@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { listLoans, returnBook, type Loan, type Page } from '../api/library';
 import { useAuth } from '../app/AuthContext';
-import { Pagination } from '../features/catalog/Pagination';
+import { Pagination } from '../shared/ui/Pagination';
 import { ActionMessage } from '../features/library/ActionMessage';
 import { useAction } from '../features/library/useAction';
 import { useFetch } from '../shared/hooks/useFetch';
