@@ -5,5 +5,6 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   base: '/web-technologies-sro/',
   plugins: [react()],
-  build: { outDir: '../docs', emptyOutDir: false },
+  // minify: false — чтобы в React DevTools были видны настоящие имена компонентов
+  build: { outDir: '../docs', emptyOutDir: false, minify: false },
 });
