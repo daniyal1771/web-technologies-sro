@@ -1,0 +1,11 @@
+# секреты и локальные настройки — не в Git (образцы: .env.example)
+.env
+**/.env
+
+# зависимости и сборка
+node_modules/
+dist/
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
