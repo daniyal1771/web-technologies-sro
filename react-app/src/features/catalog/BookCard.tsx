@@ -1,6 +1,6 @@
-import type { Book } from '../types';
-import { Badge } from './Badge';
-import { Button } from './Button';
+import type { Book } from '../../api/types';
+import { Badge } from '../../shared/ui/Badge';
+import { Button } from '../../shared/ui/Button';
 
 interface BookCardProps {
   book: Book;

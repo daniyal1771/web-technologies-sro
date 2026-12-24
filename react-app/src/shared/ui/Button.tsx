@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { Variant } from '../types';
+import type { Variant } from './types';
 
 interface ButtonProps {
   children: ReactNode;

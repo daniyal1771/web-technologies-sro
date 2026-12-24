@@ -1,37 +1,63 @@
-// Базовый HTTP-клиент. Только здесь вызывается fetch.
+// Базовый HTTP-клиент. Это единственное место, где формируются запросы:
+// базовые адреса, общие заголовки и разбор ошибок.
+import { ApiError, NetworkError, type FieldErrors } from './errors';
 
 const BAD_API = new URLSearchParams(window.location.search).has('badapi');
-/** Базовый URL в одном месте. ?badapi=1 включает заведомо неверный адрес для проверки. */
-export const BASE_URL = BAD_API ? 'https://openlibrary.org/no-such-api' : 'https://openlibrary.org';
 
-export class ApiError extends Error {
-  readonly status: number;
-  constructor(status: number, message: string) {
-    super(message);
-    this.name = 'ApiError';
-    this.status = status;
-  }
+const BASE: Record<Target, string> = {
+  openlibrary: BAD_API ? 'https://openlibrary.org/no-such-api' : 'https://openlibrary.org',
+};
+
+/**
+ * Заголовки запросов — новый заголовок добавляется только здесь.
+ * Open Library разрешает только простые заголовки (иначе браузер блокирует запрос по CORS),
+ * поэтому заголовки задаются отдельно для каждого сервера.
+ */
+const COMMON_HEADERS: Record<string, string> = { Accept: 'application/json' };
+const TARGET_HEADERS: Record<Target, Record<string, string>> = {
+  openlibrary: {}, // сюда можно добавить заголовок только для Open Library
+};
+
+export type Target = 'openlibrary';
+
+interface RequestOptions {
+  method?: 'GET' | 'POST' | 'PUT';
+  params?: Record<string, string>;
+  body?: unknown;
+  signal?: AbortSignal;
 }
 
-export class NetworkError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'NetworkError';
-  }
+interface ErrorBody {
+  message?: string;
+  errors?: FieldErrors;
+  field?: string;
 }
 
-export async function request<T>(path: string, params: Record<string, string> = {}, signal?: AbortSignal): Promise<T> {
-  const url = new URL(BASE_URL + path);
-  url.search = new URLSearchParams(params).toString();
+export async function request<T>(target: Target, path: string, options: RequestOptions = {}): Promise<T> {
+  const url = new URL(BASE[target] + path);
+  url.search = new URLSearchParams(options.params ?? {}).toString();
+  const headers: Record<string, string> = { ...COMMON_HEADERS, ...TARGET_HEADERS[target] };
+  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+
+  const req = new Request(url, {
+    method: options.method ?? 'GET',
+    headers,
+    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    signal: options.signal,
+  });
 
   let response: Response;
   try {
-    response = await fetch(url, { signal, headers: { Accept: 'application/json' } });
+    response = await fetch(req);
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error;
     throw new NetworkError('Не удалось связаться с сервером');
   }
-  // fetch не выбрасывает исключение при 404/500 — проверяем сами
-  if (!response.ok) throw new ApiError(response.status, `Сервер ответил кодом ${response.status}`);
+
+  if (!response.ok) {
+    const body = (await response.json().catch(() => ({}))) as ErrorBody;
+    const fields: FieldErrors = body.errors ?? (body.field ? { [body.field]: body.message ?? '' } : {});
+    throw new ApiError(response.status, body.message ?? `Сервер ответил кодом ${response.status}`, fields);
+  }
   return (await response.json()) as T;
 }

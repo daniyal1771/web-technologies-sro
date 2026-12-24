@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { BadgeTone } from '../types';
+import type { BadgeTone } from './types';
 
 interface BadgeProps {
   children: ReactNode;

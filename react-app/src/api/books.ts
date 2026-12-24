@@ -1,5 +1,5 @@
-// Слой API для книг Open Library.
-import type { Book, BookDetails, SearchResult } from '../types';
+// Книги из Open Library (только чтение).
+import type { Book, BookDetails, SearchResult } from './types';
 import { request } from './client';
 
 export const PAGE_SIZE = 20;
@@ -24,9 +24,8 @@ interface WorkResponse {
 }
 interface AuthorResponse { name?: string }
 
-export function coverUrl(coverId: number | undefined, size: 'M' | 'L' = 'M'): string {
-  return coverId ? `https://covers.openlibrary.org/b/id/${coverId}-${size}.jpg` : '';
-}
+const coverUrl = (id: number | undefined, size: 'M' | 'L' = 'M'): string =>
+  id ? `https://covers.openlibrary.org/b/id/${id}-${size}.jpg` : '';
 
 function toBook(doc: SearchDoc): Book {
   return {
@@ -40,30 +39,26 @@ function toBook(doc: SearchDoc): Book {
 }
 
 export async function searchBooks(query: string, page: number, signal?: AbortSignal): Promise<SearchResult> {
-  const data = await request<SearchResponse>('/search.json', {
-    q: query, page: String(page), limit: String(PAGE_SIZE), fields: FIELDS,
-  }, signal);
+  const data = await request<SearchResponse>('openlibrary', '/search.json', {
+    params: { q: query, page: String(page), limit: String(PAGE_SIZE), fields: FIELDS },
+    signal,
+  });
   return { total: data.numFound ?? 0, books: (data.docs ?? []).map(toBook) };
 }
 
-function readDescription(value: WorkResponse['description']): string {
-  if (!value) return 'Описание отсутствует.';
-  return typeof value === 'string' ? value : value.value ?? 'Описание отсутствует.';
-}
-
-/** Детали книги; авторы — независимые запросы через Promise.all. */
 export async function getBook(id: string, signal?: AbortSignal): Promise<BookDetails> {
-  const work = await request<WorkResponse>(`/works/${encodeURIComponent(id)}.json`, {}, signal);
+  const work = await request<WorkResponse>('openlibrary', `/works/${encodeURIComponent(id)}.json`, { signal });
   const keys = (work.authors ?? []).map((a) => a.author?.key).filter((k): k is string => Boolean(k)).slice(0, 3);
-  const authors = await Promise.all(keys.map((key) => request<AuthorResponse>(`${key}.json`, {}, signal)));
+  const authors = await Promise.all(keys.map((key) => request<AuthorResponse>('openlibrary', `${key}.json`, { signal })));
   const names = authors.map((a) => a.name).filter((n): n is string => Boolean(n));
+  const desc = work.description;
   return {
     id,
     title: work.title ?? 'Без названия',
     authors: names.length ? names.join(', ') : 'Автор неизвестен',
     year: work.first_publish_date ?? null,
     subjects: (work.subjects ?? []).slice(0, 8),
-    description: readDescription(work.description),
+    description: (typeof desc === 'string' ? desc : desc?.value) ?? 'Описание отсутствует.',
     cover: coverUrl(work.covers?.[0], 'L'),
   };
 }

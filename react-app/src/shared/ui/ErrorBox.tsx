@@ -1,4 +1,4 @@
-import type { ErrorInfo } from '../types';
+import type { ErrorInfo } from '../lib/state';
 import { Button } from './Button';
 
 interface ErrorBoxProps {

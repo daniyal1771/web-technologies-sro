@@ -1,6 +1,6 @@
-import type { Filters, SortKey } from '../types';
-import { MIN_QUERY } from '../lib/books';
-import { Button } from './Button';
+import type { Filters, SortKey } from './filters';
+import { MIN_QUERY } from './filters';
+import { Button } from '../../shared/ui/Button';
 
 interface FiltersPanelProps {
   filters: Filters;
